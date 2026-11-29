@@ -57,6 +57,16 @@ Claude tildan una tarea mandando un hecho a `maquina.hechos` (agregar_hechos,
 lo pasa a `csmTareas[id]` con `por:'claude'`, `evidencia` y la fecha del hecho,
 una sola vez (`datos.csmHechosAplicados`) y nunca encima de una tildada a mano.
 
+`js/tareas.js` (29/11/2026, llamadas del 27/11 con Ash y con Agus): la vista «Todo» de
+Panel 360 › Tareas (antes «Tickets»), la que abre por defecto (`tkVista()`, llave
+`evold-tk-vista-2`). Junta por cliente los tickets abiertos (`_ticketRows`), las tareas
+sin hacer de la etapa actual del Plan (`CSM_ETAPAS`, sin las de `cliente` ni `claude`; con
+«Mías» solo las del rol, csm o delivery) y lo que falta para lanzar (`_lzReq`); no guarda
+nada propio, tilda con `csmTildar` y abre con `ticketEditarModal`, `lz2Completar` y
+`lzOkModal`. «Pedir aprobación» (`apModal`/`apPedir`) crea una tarea `estado:'revision'`
+con `aprobador` Angie y `aprobacion:{que, link, nota, por, at}`, que cae en Bandeja ›
+Para aprobar, y avisa por WhatsApp como el OK de lanzamiento (`_apAvisar`).
+
 Etiqueta de atención (03/11/2026): `datos.atencion` = 'urgente' | 'monitoreo'
 (sin la clave = sin etiqueta), con `atencionAt` (ISO) y `atencionPor` (mail de
 quien la puso). Chip al lado del nombre en la ficha (`_atnChip`, con «+ etiqueta»
