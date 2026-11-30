@@ -25515,6 +25515,43 @@ function _espDesde(iso, fallback){
   return '<span style="color:'+col+'"> &middot; '+txt+'</span>';
 }
 
+/* Aprobar desde la Bandeja muestra antes qué se aprueba (Angie, 30/11/2026:
+   «no tendría que salir un pop up de lo que aprobé y si quiero hacer una
+   revisión más?»). Antes aprobaba de un clic y la tarea desaparecía sin decir
+   nada. Ahora: el resumen con sus links, «Aprobar», «Pedir otra revisión»
+   (el «No aprobar» de siempre, con el motivo) o cancelar; y al aprobar, un
+   cartel que dice qué quedó aprobado y a quién le avisa. */
+function apConfirmarTareaModal(clientId, taskId){
+  var c=(DB.clients||[]).find(function(x){ return String(x.id)===String(clientId); });
+  var t=c&&(c.tasks||[]).find(function(x){ return String(x.id)===String(taskId); });
+  if(!t) return setTicketEstado(clientId, taskId, 'revisada');
+  var links=(t.attachments||[]).filter(function(a){ return a&&/^https?:\/\//i.test(a.url||''); });
+  var o=t.lanzOk||null;
+  var quien=t.responsible?personaNombre(t.responsible):'';
+  var fila=function(l){ return '<div style="display:flex;gap:10px;font-size:12.5px;padding:5px 0;border-top:1px solid var(--border)"><span style="width:150px;flex-shrink:0;color:var(--text3)">'+esc(l.label||'Link')+'</span>'
+    +'<a href="'+esc(l.url)+'" target="_blank" rel="noopener" style="color:var(--accent);word-break:break-all">'+esc(String(l.url).slice(0,80))+'</a></div>'; };
+  document.getElementById('modal-root').innerHTML=''
+    +'<div class="modal-overlay" onclick="if(event.target===this)closeModal()">'
+    +'<div class="modal" style="max-width:560px;width:92%">'
+    +'<div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px">Vas a aprobar · '+esc(c.name||'')+'</div>'
+    +'<div style="font-size:15px;font-weight:600;color:var(--strong);margin-bottom:6px">'+esc(t.text||'')+'</div>'
+    +'<div style="font-size:12px;color:var(--text3);margin-bottom:12px">'+(t.ticket?('Tarea '+esc(t.ticket)):'')+(quien?(' · la pidió '+esc(quien)):'')+'</div>'
+    +(o?('<div style="font-size:12px;color:var(--text2);margin-bottom:8px">'+(o.loom?'Con Loom.':'Sin Loom: lo revisaron a mano.')+'</div>'):'')
+    +(links.length?links.map(fila).join(''):'<div style="font-size:12px;color:var(--text3)">No tiene links cargados.</div>')
+    +'<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap">'
+      +'<button class="btn btn-sm" onclick="closeModal()">Cancelar</button>'
+      +'<button class="btn btn-sm" style="color:var(--redx)" onclick="closeModal();rvRechazarTareaModal('+c.id+','+t.id+')">Pedir otra revisión</button>'
+      +'<button class="btn btn-sm btn-primary" onclick="apConfirmarTarea('+c.id+','+t.id+')">Aprobar</button>'
+    +'</div></div></div>';
+}
+function apConfirmarTarea(clientId, taskId){
+  var c=(DB.clients||[]).find(function(x){ return String(x.id)===String(clientId); });
+  var t=c&&(c.tasks||[]).find(function(x){ return String(x.id)===String(taskId); });
+  closeModal();
+  setTicketEstado(clientId, taskId, 'revisada');
+  if(t&&typeof toast==='function') toast('Aprobado: '+String(t.text||'').slice(0,70)+(t.responsible?('. Le avisamos a '+personaNombre(t.responsible)+'.'):'.'));
+}
+
 function rvAprobacionesHtml(){
   var lista=rvEsperandoAprobacion();
   var tareas=tareasEsperandoAprobacion();
@@ -25532,7 +25569,7 @@ function rvAprobacionesHtml(){
         +'onclick="rvRechazarTareaModal('+x.c.id+','+x.t.id+')" '
         +'title="Vuelve a en proceso con el motivo">No aprobar</button>'
       +'<button class="btn btn-sm btn-primary" style="flex-shrink:0" '
-        +'onclick="setTicketEstado('+x.c.id+','+x.t.id+',\'revisada\')">Aprobar</button>'
+        +'onclick="apConfirmarTareaModal('+x.c.id+','+x.t.id+')">Aprobar</button>'
       +'</div>';
   }).join('');
   var filas=lista.map(function(x){
