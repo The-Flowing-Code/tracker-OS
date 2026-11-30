@@ -4252,6 +4252,9 @@ var CLAVES_MAQUINA=['citasAt','citasIntento','metaPulso','metaPulsoAt',
                        Cumple el filtro: se reconstruyen del historial. Los que
                        carga una persona van en `datos.cambiosManuales`. */
                     'cambiosDetectados',
+                    /* Por qué no salió el reporte semanal (migracion 069): lo escribe
+                       la rutina de los lunes y lo borra cuando el reporte sale. */
+                    'reporteFalta',
                     /* En que parte quedo el dataset de oferta. Lo escribe el
                        que lo arma, desde el chat (migracion 030).
                        ⚠️  ESTA NO CUMPLE EL FILTRO DE ARRIBA: si una pestaña
@@ -4295,7 +4298,7 @@ var CLAVES_MAQUINA=['citasAt','citasIntento','metaPulso','metaPulsoAt',
 var CLAVES_DE_LA_BASE={reporteCampana:1, cambiosPropuestos:1, oferta:1, eod:1, carteraEstado:1, accionesTickets:1, guiaOnboarding:1, vigilancia:1, mensajesDia:1, hechos:1, contexto:1, tiempoEquipo:1,
                        /* Se escriben solo por rpc (062 y 065): la copia de una pestaña
                           vieja no pisa lo que se cambió en otra. */
-                       metrica:1, renovacion:1};
+                       metrica:1, renovacion:1, reporteFalta:1};
 
 // El cliente, partido en las dos columnas. En memoria sigue siendo un objeto
 // solo: el resto de la app lee `c.metaPulso` como siempre y no se entera.
@@ -33636,15 +33639,40 @@ function _repCargar(c){
     .catch(function(e){ S._repCli[c.id]={lista:[], error:(e&&e.message)||'error', at:Date.now()}; })
     .then(function(){ var v=document.getElementById('cli-ventana'); if(v && +v.dataset.cli===c.id && v.dataset.tab==='reportes') fichaCliente(c.id,'reportes'); });
 }
+/* Por qué no sale el reporte semanal (Angie, 30/11/2026: ese lunes no salieron
+   seis y nadie se enteró hasta buscarlos). Dos fuentes: lo que dejó la rutina en
+   `reporteFalta` (migración 069), si es de un reporte más nuevo que el último que
+   salió, y lo que la app ve sola: un cliente con cuenta de Meta y sin GoHighLevel
+   conectado no puede tener reporte. */
+function _repFaltaHtml(c, lista){
+  var av=[], f=c.reporteFalta, ult=(lista&&lista[0]&&lista[0].fecha)||'';
+  if(f&&f.motivo&&(!ult||String(f.fecha)>ult)){
+    av.push({t:'El reporte del '+(typeof _metFecha==='function'?_metFecha(String(f.fecha)):f.fecha)+' no salió', m:f.motivo, q:f.que});
+  }
+  var sinGhl=c.metaAccountId&&!(c.ghl&&c.ghl.locationId)&&!c.archived;
+  if(sinGhl&&!(av.length&&/gohighlevel|ghl/i.test(av[0].m||''))){
+    av.push({t:'El reporte semanal no puede salir', m:'Falta conectar GoHighLevel: sin la subcuenta no hay de dónde sacar las personas, las agendas ni las llamadas.', q:'Conectala con el botón de abajo (Location ID y clave de la subcuenta). Desde el lunes siguiente sale solo.', ghl:true});
+  }
+  return av.map(function(a){
+    return '<div role="status" style="display:flex;flex-direction:column;gap:6px;border-radius:12px;padding:12px 14px;background:rgba(240,160,40,.08);border:1px solid var(--amberx)">'
+      +'<span style="font-size:13.5px;font-weight:600;color:var(--amberx)">⚠ '+esc(a.t)+'</span>'
+      +'<span style="font-size:13px;color:var(--text);line-height:1.5">'+esc(a.m)+'</span>'
+      +(a.q?'<span style="font-size:12.5px;color:var(--text2);line-height:1.5"><b>Qué hacer:</b> '+esc(a.q)+'</span>':'')
+      +(a.ghl||(sinGhl&&/gohighlevel|ghl/i.test(a.m||''))?'<span><button class="btn btn-sm" onclick="ghlClienteModal('+c.id+')">Conectar GoHighLevel</button></span>':'')
+      +'</div>';
+  }).join('');
+}
 function _fichaReportes(c){
   _repCargar(c);
   var R=(S._repCli||{})[c.id]||{};
   if(!R.lista) return '<div style="font-size:13px;color:var(--text3)">Buscando los reportes…</div>';
   if(R.error) return '<div style="font-size:13px;color:var(--redx)">No pude traer los reportes. Probá de nuevo en un rato.</div>';
-  if(!R.lista.length) return '<div style="font-size:13px;color:var(--text3);line-height:1.6">Todavía no hay reportes semanales de este cliente. Salen los lunes, si tuvo inversión esa semana o la anterior.</div>';
+  var _falta=_repFaltaHtml(c, R.lista);
+  if(_falta) _falta='<div style="display:flex;flex-direction:column;gap:10px;margin-bottom:12px">'+_falta+'</div>';
+  if(!R.lista.length) return _falta+'<div style="font-size:13px;color:var(--text3);line-height:1.6">Todavía no hay reportes semanales de este cliente. Salen los lunes, si tuvo inversión esa semana o la anterior.</div>';
   var md=(c.mensajesDia||{}).reporte||{};
   var dia=function(f){ var d=new Date(f+'T12:00:00'); return ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][d.getDay()]+' '+_metFecha(f); };
-  return '<div style="display:flex;flex-direction:column;gap:10px">'
+  return _falta+'<div style="display:flex;flex-direction:column;gap:10px">'
     +'<div style="font-size:12.5px;color:var(--text3)">Cada semana, el resumen que recibe el cliente. Tocá uno para abrirlo tal como lo vio él.</div>'
     +R.lista.map(function(x,i){
       var pend=(md.fecha===x.fecha);
