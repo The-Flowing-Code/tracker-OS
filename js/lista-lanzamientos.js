@@ -257,7 +257,7 @@ function _lzOkCelda(c){
    editables: si Meta no se sincronizó desde que se armó la campaña, se corrige
    a mano. */
 function _lzOkSugeridos(c){
-  var out={campana:'', creativos:'', landing:'', nota:''};
+  var out={campana:'', creativos:'', landing:'', gracias:String(((c.landing||{}).graciasUrl)||'').trim(), nota:''};
   var cs=[];
   (c.conversionLines||[]).forEach(function(l){ (l&&l.metaCampaigns||[]).forEach(function(cp){ if(cp&&cp.id) cs.push(cp); }); });
   var acc=String(c.metaAccountId||'').replace(/^act_/,'');
@@ -317,6 +317,8 @@ function lzOkModal(clientId){
       +campo('lzok-campana','Campaña en Meta','Link a la campaña o al conjunto',sg.campana)
       +campo('lzok-creativos','Creativos','Link a las piezas (Drive, artifact…)',sg.creativos)
       +campo('lzok-landing','Landing o primer mensaje',sg.wa?'Pegá el primer mensaje de WhatsApp':'Link a la landing, o el texto del primer mensaje',sg.landing)
+      // La página de gracias va en el pedido (Angie, 30/11/2026): quien aprueba la mira junto con la landing.
+      +(sg.wa?'':campo('lzok-gracias','Página de gracias','Link a la página de gracias (la que sigue al formulario o la agenda)',sg.gracias))
       +campo('lzok-dataset','Dataset','https://claude.ai/artifact/…', ds)
     +'</div>'
     +'<div id="lzok-err" style="font-size:11.5px;color:var(--redx);margin-top:10px"></div>'
@@ -337,9 +339,11 @@ function lzOkPedir(clientId){
   var cks=[].slice.call(document.querySelectorAll('.lzok-ck'));
   var sin=cks.filter(function(x){ return !x.checked; }).map(function(x){ return Number(x.getAttribute('data-i'))+1; });
   if(sin.length) return err('Hay que revisar todo antes de pedir el OK: falta tildar '+sin.join(', ')+'.');
-  var ok={loom:loom, campana:v('lzok-campana'), creativos:v('lzok-creativos'), landing:v('lzok-landing'),
+  var gracias=v('lzok-gracias');
+  if(/^https?:\/\//i.test(v('lzok-landing')) && !/^https?:\/\//i.test(gracias)) return err('Falta el link de la página de gracias: quien aprueba la revisa junto con la landing.');
+  var ok={loom:loom, campana:v('lzok-campana'), creativos:v('lzok-creativos'), landing:v('lzok-landing'), gracias:gracias,
           dataset:v('lzok-dataset'), at:new Date().toISOString(), por:(typeof SB!=='undefined'&&SB.email)||''};
-  var adj=[['Loom',ok.loom],['Campaña',ok.campana],['Creativos',ok.creativos],['Landing o primer mensaje',ok.landing],['Dataset',ok.dataset]]
+  var adj=[['Loom',ok.loom],['Campaña',ok.campana],['Creativos',ok.creativos],['Landing o primer mensaje',ok.landing],['Página de gracias',ok.gracias],['Dataset',ok.dataset]]
     .filter(function(x){ return /^https?:\/\//i.test(x[1]); }).map(function(x){ return {url:x[1], label:x[0]}; });
   // Quién aprueba se elige en el pedido (Angie, 30/11/2026); por defecto, Angie.
   var aprob=v('lzok-aprob')||((typeof _respMail==='function')?_respMail('Angie'):'Angie');
@@ -375,7 +379,8 @@ function _lzOkAvisar(c, t){
       +(o.campana?('2. Campaña: '+o.campana+'\n'):'')
       +(o.creativos?('3. Creativos: '+o.creativos+'\n'):'')
       +(o.landing?('4. Landing o primer mensaje: '+o.landing+'\n'):'')
-      +(o.dataset?('5. Dataset: '+o.dataset+'\n'):'')
+      +(o.gracias?('5. Página de gracias: '+o.gracias+'\n'):'')
+      +(o.dataset?('6. Dataset: '+o.dataset+'\n'):'')
       +'Lo pide '+((typeof personaNombre==='function'&&o.por)?personaNombre(o.por):'el equipo')
       +(t.ticket?(' · '+t.ticket):'')+'. Aprobalo pasando la tarea a Revisada.';
     proxyFetch(proxy.url+'?secret='+encodeURIComponent(proxy.secret)
