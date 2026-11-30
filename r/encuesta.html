@@ -6,85 +6,126 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>¿Cómo venimos? · flowing code</title>
-<style>
-  :root{--bg:#080A0F;--fg:#F2F0EB;--mut:rgba(242,240,235,.55);--mid:#1A1D26;--line:rgba(242,240,235,.1);--lima:#C8FF47;color-scheme:dark}
-  *{box-sizing:border-box}
-  html,body{margin:0;min-height:100%;background:var(--bg);color:var(--fg);font-family:Inter,system-ui,-apple-system,sans-serif}
-  main{max-width:520px;margin:0 auto;padding:40px 20px 56px}
-  .marca{font-size:13px;font-weight:800;letter-spacing:-.02em;color:var(--lima)}
-  h1{font-size:28px;font-weight:800;letter-spacing:-.03em;line-height:1.15;margin:22px 0 8px}
-  .sub{font-size:15px;line-height:1.6;color:var(--mut);margin:0 0 28px}
-  .q{margin-bottom:26px}
-  .q p{font-size:16px;line-height:1.5;margin:0 0 12px}
-  .esc{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
-  .esc button{font:600 17px Inter,system-ui,sans-serif;color:var(--fg);background:var(--mid);border:1px solid var(--line);border-radius:12px;padding:14px 0;cursor:pointer}
-  .esc button.on{background:var(--lima);color:var(--bg);border-color:var(--lima)}
-  .ext{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:6px}
-  textarea{width:100%;min-height:110px;font:15px/1.55 Inter,system-ui,sans-serif;color:var(--fg);background:var(--mid);border:1px solid var(--line);border-radius:12px;padding:12px 14px;resize:vertical}
-  .enviar{width:100%;font:700 16px Inter,system-ui,sans-serif;color:var(--bg);background:var(--lima);border:0;border-radius:12px;padding:15px;cursor:pointer;margin-top:4px}
-  .enviar:disabled{opacity:.45;cursor:default}
-  .err{font-size:14px;color:#ff8a6b;min-height:20px;margin-top:10px}
-  .fin{text-align:center;padding-top:60px}
-  .fin h1{margin-top:0}
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0A0B0F;color:#F2F0EB;font:16px/1.55 Inter,system-ui,sans-serif}
+main{max-width:560px;margin:0 auto;padding:36px 20px 56px;display:flex;flex-direction:column;gap:20px}
+.marca{font-size:13px;font-weight:800;letter-spacing:-.02em;color:#C8FF47}.msg{font-size:15px;color:#A9ADB8;line-height:1.6;text-align:center;padding-top:40px}</style>
+<style>.pulse{display:flex;flex-direction:column;padding:20px;background:#14161C;border:1px solid #23262F;border-radius:14px}
+.p-step{display:flex;flex-direction:column;gap:14px}.p-step[hidden],.p-low[hidden],.p-text[hidden]{display:none}
+.p-low,.p-text{display:flex;flex-direction:column;gap:10px}
+.scale{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.sopt{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;min-height:58px;border-radius:10px;border:1px solid #2E323C;background:transparent;color:#F2F0EB;font:inherit;cursor:pointer}
+.sopt b{font-size:17px}.sopt span{font-size:11.5px;color:#A9ADB8}
+.sopt:hover{border-color:#C8FF47}.sopt.on{background:#C8FF47;border-color:#C8FF47;color:#0A0B0F}.sopt.on span{color:#0A0B0F}
+.nps{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px}
+.nopt{height:40px;border-radius:8px;border:1px solid #2E323C;background:transparent;color:#F2F0EB;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.nopt:hover{border-color:#C8FF47}.nopt.on{background:#C8FF47;border-color:#C8FF47;color:#0A0B0F}
+.pchips{display:flex;flex-wrap:wrap;gap:6px}
+.pchip{height:36px;padding:0 12px;border-radius:999px;border:1px solid #2E323C;background:transparent;color:#D6D4CE;font:inherit;font-size:13px;cursor:pointer}
+.pchip.on{border-color:#C8FF47;color:#C8FF47}
+.pulse textarea{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #2E323C;background:#0A0B0F;color:#F2F0EB;font:inherit;font-size:16px;resize:vertical}
+.pq{display:flex;flex-direction:column;gap:8px;font-size:14px;font-weight:600}
+.p-send{align-self:flex-end}
+.pulse .btn{height:40px;padding:0 16px;border-radius:10px;border:0;background:#C8FF47;color:#0A0B0F;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.pulse .btn.ghost{background:transparent;color:#F2F0EB;border:1px solid #2A2E38;font-weight:500}
+.pulse .btn:disabled{opacity:.5;cursor:default}
+@media(max-width:600px){.nps{grid-template-columns:repeat(6,minmax(0,1fr))}.sopt span{font-size:10.5px}}</style>
+
 </head>
 <body>
-<main id="app">
-  <div class="marca">flowing code</div>
-  <h1>¿Cómo venimos?</h1>
-  <p class="sub">Tres preguntas, un minuto. Nos sirve para saber qué ajustar con vos.</p>
-
-  <div class="q">
-    <p>1. ¿Qué tan conforme estás con el servicio?</p>
-    <div class="esc" data-k="servicio"></div>
-    <div class="ext"><span>Nada</span><span>Muy conforme</span></div>
-  </div>
-  <div class="q">
-    <p>2. ¿Qué tan claro te queda cómo vienen tus campañas?</p>
-    <div class="esc" data-k="claridad"></div>
-    <div class="ext"><span>Nada claro</span><span>Muy claro</span></div>
-  </div>
-  <div class="q">
-    <p>3. ¿Qué te gustaría que mejoremos? <span style="color:var(--mut)">(opcional)</span></p>
-    <textarea id="mejora" maxlength="2000" placeholder="Lo que quieras contarnos"></textarea>
-  </div>
-  <button class="enviar" id="enviar" disabled>Enviar</button>
-  <div class="err" id="err"></div>
+<main>
+<div class="marca">flowing code</div>
+<div id="cargando" class="msg">Cargando…</div>
+<template id="tpl"><section id="pulse" class="pulse" aria-labelledby="pulseT" data-mensual="0">
+<div class="p-step" data-step="1">
+<h2 id="pulseT" style="margin:0;font-size:17px;font-weight:700">¿Cómo sentiste nuestro trabajo esta semana?</h2>
+<p style="margin:0;font-size:13px;color:#A9ADB8">Una sola pregunta. Nos ayuda a saber qué mejorar.</p>
+<div class="scale" data-q="semana"><button type="button" class="sopt" data-v="1" aria-label="1 de 5: Mal"><b>1</b><span>Mal</span></button><button type="button" class="sopt" data-v="2" aria-label="2 de 5: Regular"><b>2</b><span>Regular</span></button><button type="button" class="sopt" data-v="3" aria-label="3 de 5: Bien"><b>3</b><span>Bien</span></button><button type="button" class="sopt" data-v="4" aria-label="4 de 5: Muy bien"><b>4</b><span>Muy bien</span></button><button type="button" class="sopt" data-v="5" aria-label="5 de 5: Excelente"><b>5</b><span>Excelente</span></button></div>
+<div class="p-low" hidden><span style="font-size:14px;font-weight:600">¿Qué faltó?</span><div class="pchips"><button type="button" class="pchip">Resultados</button><button type="button" class="pchip">Comunicación</button><button type="button" class="pchip">Rapidez para responder</button><button type="button" class="pchip">Claridad del reporte</button><button type="button" class="pchip">Reuniones</button><button type="button" class="pchip">Otra cosa</button></div></div>
+<div class="p-text" hidden><label for="pComment" class="p-label" style="font-size:14px;font-weight:600">¿Algo que quieras contarnos?</label><textarea id="pComment" rows="3" placeholder="Opcional"></textarea><button type="button" class="btn p-send">Enviar</button></div>
+<span class="p-err" style="font-size:13px;color:#FF8A6B"></span>
+</div>
+<div class="p-step" data-step="2" hidden>
+<span style="font-size:12px;font-weight:700;color:#C8FF47">Cierre del mes · 1 minuto</span>
+<h2 style="margin:0;font-size:17px;font-weight:700">Gracias. ¿Nos ayudás con tres preguntas más?</h2>
+<p style="margin:0;font-size:13px;color:#A9ADB8">Solo las hacemos en el último resumen de cada mes.</p>
+<div class="pq"><span>¿Qué tan probable es que nos recomiendes a alguien?</span><div class="nps" data-q="nps"><button type="button" class="nopt" data-v="0">0</button><button type="button" class="nopt" data-v="1">1</button><button type="button" class="nopt" data-v="2">2</button><button type="button" class="nopt" data-v="3">3</button><button type="button" class="nopt" data-v="4">4</button><button type="button" class="nopt" data-v="5">5</button><button type="button" class="nopt" data-v="6">6</button><button type="button" class="nopt" data-v="7">7</button><button type="button" class="nopt" data-v="8">8</button><button type="button" class="nopt" data-v="9">9</button><button type="button" class="nopt" data-v="10">10</button></div><div style="display:flex;justify-content:space-between;font-size:11.5px;color:#8A8F9C;font-weight:400"><span>Nada probable</span><span>Muy probable</span></div></div>
+<div class="pq"><span>¿Qué tan claro te resulta lo que estamos haciendo y por qué?</span><div class="scale" data-q="claridad"><button type="button" class="sopt" data-v="1" aria-label="1 de 5: Nada claro"><b>1</b><span>Nada claro</span></button><button type="button" class="sopt" data-v="2" aria-label="2 de 5: Poco"><b>2</b><span>Poco</span></button><button type="button" class="sopt" data-v="3" aria-label="3 de 5: Más o menos"><b>3</b><span>Más o menos</span></button><button type="button" class="sopt" data-v="4" aria-label="4 de 5: Claro"><b>4</b><span>Claro</span></button><button type="button" class="sopt" data-v="5" aria-label="5 de 5: Muy claro"><b>5</b><span>Muy claro</span></button></div></div>
+<div class="pq"><span>¿Cómo te resulta el soporte por WhatsApp y las reuniones semanales?</span><div class="scale" data-q="soporte"><button type="button" class="sopt" data-v="1" aria-label="1 de 5: Mal"><b>1</b><span>Mal</span></button><button type="button" class="sopt" data-v="2" aria-label="2 de 5: Regular"><b>2</b><span>Regular</span></button><button type="button" class="sopt" data-v="3" aria-label="3 de 5: Bien"><b>3</b><span>Bien</span></button><button type="button" class="sopt" data-v="4" aria-label="4 de 5: Muy bien"><b>4</b><span>Muy bien</span></button><button type="button" class="sopt" data-v="5" aria-label="5 de 5: Excelente"><b>5</b><span>Excelente</span></button></div></div>
+<div class="pq"><label for="pOne">Si pudieras cambiar una sola cosa de cómo trabajamos, ¿cuál sería?</label><textarea id="pOne" rows="3" placeholder="Opcional"></textarea></div>
+<div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn ghost p-skip">Ahora no</button><button type="button" class="btn p-send2">Enviar</button></div>
+</div>
+<div class="p-step" data-step="3" hidden>
+<h2 style="margin:0;font-size:17px;font-weight:700">¡Gracias!</h2>
+<p style="margin:0;font-size:14px;line-height:1.55;color:#A9ADB8">Lo leemos todo. Si nos contaste algo para mejorar, te escribimos esta semana por el grupo.</p>
+</div>
+</section></template>
 </main>
 <script>
-/* La encuesta del reporte semanal (Angie, 30/11/2026). El token va en el #, como
-   en r/index.html: es el del link del reporte de esa semana, y no viaja al
-   servidor salvo para guardar la respuesta (rpc/enviar_satisfaccion, migración
-   067), que sin un token válido no guarda nada. La página no lee nada. */
+/* La encuesta del reporte semanal, en su página (Angie, 30/11/2026): la misma del final
+   del Resumen (la genera .claude/skills/armar-reporte-semanal/scripts/armar_reporte.py de
+   TFC-OS), para el link que va en el mensaje. El token va en el #, como en r/index.html: es
+   el del reporte de esa semana. Con él se lee la fecha del reporte (el último del mes suma las
+   tres preguntas del cierre) y se guarda la respuesta (rpc/enviar_encuesta, migración 068). */
 (function(){
-  var SB_URL='https://onnysveksgxtmspxgbow.supabase.co';
-  var SB_KEY='sb_publishable_2gpOBfyUspnqRSKH0egoZA_4A6TqMKv';
-  var app=document.getElementById('app'), err=document.getElementById('err'), btn=document.getElementById('enviar');
+  var SB_URL='https://onnysveksgxtmspxgbow.supabase.co', SB_KEY='sb_publishable_2gpOBfyUspnqRSKH0egoZA_4A6TqMKv';
+  var c=document.getElementById('cargando');
+  var mal=function(t){ c.innerHTML='<b style="display:block;color:#F2F0EB;font-size:18px;margin-bottom:6px">'+t+'</b>Pedile al equipo de flowing code que te lo vuelva a pasar.'; };
   var tok=(location.hash||'').replace(/^#/,'').trim();
-  function cartel(t,s){ app.innerHTML='<div class="fin"><div class="marca">flowing code</div><h1 style="margin-top:22px">'+t+'</h1><p class="sub">'+s+'</p></div>'; }
-  if(!/^[0-9a-f]{32}$/.test(tok)){ cartel('Este link no está completo','Pedile al equipo de flowing code que te lo vuelva a pasar.'); return; }
-  var r={servicio:0, claridad:0};
-  [].forEach.call(document.querySelectorAll('.esc'), function(box){
-    var k=box.getAttribute('data-k');
-    for(var i=1;i<=5;i++){ (function(n){
-      var b=document.createElement('button'); b.type='button'; b.textContent=n;
-      b.setAttribute('aria-label', n+' de 5');
-      b.onclick=function(){ r[k]=n; [].forEach.call(box.children,function(x){ x.classList.remove('on'); }); b.classList.add('on'); btn.disabled=!(r.servicio&&r.claridad); };
-      box.appendChild(b); })(i); }
-  });
-  btn.onclick=function(){
-    btn.disabled=true; err.textContent='';
-    fetch(SB_URL+'/rest/v1/rpc/enviar_satisfaccion',{method:'POST',
-      headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'},
-      body:JSON.stringify({p_token:tok, p_servicio:r.servicio, p_claridad:r.claridad, p_mejora:document.getElementById('mejora').value})})
-    .then(function(x){ if(!x.ok) throw new Error(x.status); return x.json(); })
-    .then(function(ok){
-      if(ok===true) cartel('¡Gracias!','Lo leemos en el equipo y lo usamos para ajustar lo que sigue.');
-      else cartel('No pudimos guardarla','Puede que el link esté mal copiado. Pedile al equipo que te lo vuelva a pasar.');
-    })
-    .catch(function(){ err.textContent='No se pudo enviar. Revisá la conexión y probá de nuevo.'; btn.disabled=false; });
-  };
+  if(!/^[0-9a-f]{32}$/.test(tok)){ mal('Este link no está completo'); return; }
+  fetch(SB_URL+'/rest/v1/rpc/reporte_publico',{method:'POST',
+    headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'},
+    body:JSON.stringify({p_token:tok})})
+  .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+  .then(function(rows){
+    if(!rows||!rows.length){ mal('No encontramos esta encuesta'); return; }
+    var lunes=new Date(rows[0].fecha+'T12:00:00'), sig=new Date(lunes.getTime()+7*864e5);
+    var meta=document.createElement('meta'); meta.name='fc-token'; meta.content=tok; document.head.appendChild(meta);
+    var t=document.getElementById('tpl').content.cloneNode(true);
+    t.querySelector('#pulse').dataset.mensual=(sig.getMonth()!==lunes.getMonth())?'1':'0';
+    c.replaceWith(t);
+    var s=document.createElement('script'); s.textContent=document.getElementById('enc-js').textContent; document.body.appendChild(s);
+  })
+  .catch(function(){ c.innerHTML='No se pudo cargar. Revisá la conexión y volvé a abrir el link.'; });
 })();
+</script>
+<script type="text/plain" id="enc-js">
+{
+const pulse=document.getElementById('pulse');
+const m=document.querySelector('meta[name="fc-token"]'),tok=m?m.content:'';
+const mensual=pulse.dataset.mensual==='1';
+const ans={},err=pulse.querySelector('.p-err');
+const step=n=>pulse.querySelectorAll('.p-step').forEach(x=>x.hidden=x.dataset.step!==String(n));
+pulse.querySelectorAll('.scale').forEach(sc=>sc.querySelectorAll('.sopt').forEach(b=>b.addEventListener('click',()=>{
+ sc.querySelectorAll('.sopt').forEach(x=>x.classList.toggle('on',x===b));ans[sc.dataset.q]=+b.dataset.v;
+ if(sc.dataset.q==='semana'){const low=+b.dataset.v<=3;pulse.querySelector('.p-low').hidden=!low;pulse.querySelector('.p-text').hidden=false;
+  pulse.querySelector('.p-label').textContent=low?'¿Querés contarnos un poco más?':'¿Algo que quieras destacar?'}})));
+pulse.querySelectorAll('.nopt').forEach(b=>b.addEventListener('click',()=>{pulse.querySelectorAll('.nopt').forEach(x=>x.classList.toggle('on',x===b));ans.nps=+b.dataset.v}));
+pulse.querySelectorAll('.pchip').forEach(b=>b.addEventListener('click',()=>{b.classList.toggle('on');b.setAttribute('aria-pressed',b.classList.contains('on'))}));
+// Sin el token del link del tracker es una vista previa: no se manda nada.
+const K='sb_publishable_2gpOBfyUspnqRSKH0egoZA_4A6TqMKv';
+const enviar=(tipo,resp)=>/^[0-9a-f]{32}$/.test(tok)
+ ?fetch('https://onnysveksgxtmspxgbow.supabase.co/rest/v1/rpc/enviar_encuesta',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},
+   body:JSON.stringify({p_token:tok,p_tipo:tipo,p_resp:resp})}).then(x=>{if(!x.ok)throw new Error(x.status);return x.json()})
+ :Promise.resolve(true);
+const b1=pulse.querySelector('.p-send');
+b1.addEventListener('click',()=>{
+ const low=ans.semana<=3;
+ const r={semana:ans.semana,comentario:document.getElementById('pComment').value,
+  falto:low?[...pulse.querySelectorAll('.pchip.on')].map(x=>x.textContent):[]};
+ b1.disabled=true;err.textContent='';
+ enviar('semanal',r).then(()=>step(mensual?2:3)).catch(()=>{err.textContent='No se pudo enviar. Revisá la conexión y probá de nuevo.';b1.disabled=false});
+});
+if(mensual){
+ const b2=pulse.querySelector('.p-send2');
+ b2.addEventListener('click',()=>{
+  b2.disabled=true;
+  enviar('mensual',{nps:ans.nps,claridad:ans.claridad,soporte:ans.soporte,cambio:document.getElementById('pOne').value})
+   .then(()=>step(3)).catch(()=>{b2.disabled=false});
+ });
+ pulse.querySelector('.p-skip').addEventListener('click',()=>step(3));
+}
+}
 </script>
 </body>
 </html>
