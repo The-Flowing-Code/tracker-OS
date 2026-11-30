@@ -25528,8 +25528,10 @@ function apConfirmarTareaModal(clientId, taskId){
   var links=(t.attachments||[]).filter(function(a){ return a&&/^https?:\/\//i.test(a.url||''); });
   var o=t.lanzOk||null;
   var quien=t.responsible?personaNombre(t.responsible):'';
-  var fila=function(l){ return '<div style="display:flex;gap:10px;font-size:12.5px;padding:5px 0;border-top:1px solid var(--border)"><span style="width:150px;flex-shrink:0;color:var(--text3)">'+esc(l.label||'Link')+'</span>'
-    +'<a href="'+esc(l.url)+'" target="_blank" rel="noopener" style="color:var(--accent);word-break:break-all">'+esc(String(l.url).slice(0,80))+'</a></div>'; };
+  var fila=function(l){ var camp=(o&&l.label==='Campaña'&&typeof lzCampanaConfigModal==='function');
+    return '<div style="display:flex;gap:10px;font-size:12.5px;padding:5px 0;border-top:1px solid var(--border)"><span style="width:150px;flex-shrink:0;color:var(--text3)">'+esc(l.label||'Link')+'</span>'
+    +(camp?('<a href="#" onclick="lzCampanaConfigModal('+c.id+','+t.id+');return false;" style="color:var(--accent)">Ver la configuración →</a>')
+      :('<a href="'+esc(l.url)+'" target="_blank" rel="noopener" style="color:var(--accent);word-break:break-all">'+esc(String(l.url).slice(0,80))+'</a>'))+'</div>'; };
   document.getElementById('modal-root').innerHTML=''
     +'<div class="modal-overlay" onclick="if(event.target===this)closeModal()">'
     +'<div class="modal" style="max-width:560px;width:92%">'

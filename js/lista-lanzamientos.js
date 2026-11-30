@@ -493,3 +493,111 @@ function lz2Completar(clientId){
   var orig=lanzGuardar;
   lanzGuardar=function(clientId,k,v){ orig(clientId,k,v); if(S.lz2Edit&&String(S.lz2Edit)===String(clientId)) lz2Completar(clientId); };
 })();
+
+
+/* ── La campaña antes de Meta (Angie, 30/11/2026: «cuando le doy click en el
+   de la campaña me tendría que dar primero un pantallazo de configuración:
+   campaña, conjunto de anuncios, presupuesto, segmentación, IA, etc. y
+   después, a lo último, la opción de verlo en Meta»). Se le pide a Meta en el
+   momento, con el token del cliente (pasa por la función `meta` como todo).
+   Sin cuenta o sin token, lo dice y deja igual el botón a Meta. */
+var LZ_OBJETIVOS={OUTCOME_LEADS:'Clientes potenciales',OUTCOME_SALES:'Ventas',OUTCOME_TRAFFIC:'Tráfico',
+  OUTCOME_ENGAGEMENT:'Interacción',OUTCOME_AWARENESS:'Reconocimiento',OUTCOME_APP_PROMOTION:'Promoción de app',
+  LEAD_GENERATION:'Clientes potenciales',CONVERSIONS:'Conversiones',LINK_CLICKS:'Tráfico',MESSAGES:'Mensajes'};
+var LZ_OPTIM={OFFSITE_CONVERSIONS:'Conversiones en el sitio',LEAD_GENERATION:'Clientes potenciales',LINK_CLICKS:'Clics en el enlace',
+  LANDING_PAGE_VIEWS:'Visitas a la página de destino',CONVERSATIONS:'Conversaciones',REACH:'Alcance',IMPRESSIONS:'Impresiones',
+  QUALITY_LEAD:'Clientes potenciales de calidad',VALUE:'Valor',THRUPLAY:'Reproducciones'};
+
+function _lzIdsDeUrl(u, k){
+  var m=new RegExp('[?&]'+k+'=([^&#]+)').exec(String(u||''));
+  return m?decodeURIComponent(m[1]).split(',').map(function(x){ return x.trim(); }).filter(Boolean):[];
+}
+function _lzPlata(v, c){
+  var n=parseFloat(v||0); if(!n) return '';
+  return '$'+(n/100).toLocaleString('es-AR',{maximumFractionDigits:2})+(c?' '+c:'');
+}
+function _lzSegm(t){
+  t=t||{}; var out=[];
+  var g=t.geo_locations||{}, lugares=[];
+  (g.countries||[]).forEach(function(x){ lugares.push(x==='AR'?'Argentina':x); });
+  (g.regions||[]).forEach(function(x){ lugares.push(x.name||x.key); });
+  (g.cities||[]).forEach(function(x){ lugares.push((x.name||x.key)+(x.radius?(' +'+x.radius+' '+(x.distance_unit==='mile'?'mi':'km')):'')); });
+  if(lugares.length) out.push(['Dónde', lugares.join(', ')]);
+  if(t.age_min||t.age_max) out.push(['Edad', (t.age_min||18)+' a '+(t.age_max||'65+')]);
+  out.push(['Sexo', !t.genders||!t.genders.length?'Todos':(t.genders.indexOf(1)>=0&&t.genders.indexOf(2)>=0?'Todos':(t.genders[0]===1?'Hombres':'Mujeres'))]);
+  var adv=t.targeting_automation&&t.targeting_automation.advantage_audience;
+  out.push(['Público Advantage+ (IA de Meta)', adv===1?'Sí: Meta amplía el público':'No']);
+  var intereses=[]; (t.flexible_spec||[]).forEach(function(f){ (f.interests||[]).concat(f.behaviors||[]).forEach(function(i){ intereses.push(i.name); }); });
+  if(intereses.length) out.push(['Intereses', intereses.slice(0,12).join(', ')]);
+  var pl=t.publisher_platforms; out.push(['Ubicaciones', pl&&pl.length?pl.join(', '):'Advantage+ (automáticas)']);
+  return out;
+}
+function _lzBloque(tit, filas){
+  return '<div style="margin-top:14px"><div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">'+esc(tit)+'</div>'
+    +filas.filter(function(f){ return f&&f[1]!==''&&f[1]!==undefined&&f[1]!==null; }).map(function(f){
+      return '<div style="display:flex;gap:10px;font-size:12.5px;padding:5px 0;border-top:1px solid var(--border)"><span style="width:190px;flex-shrink:0;color:var(--text3)">'+esc(f[0])+'</span><span style="color:var(--text)">'+esc(f[1])+'</span></div>';
+    }).join('')+'</div>';
+}
+async function lzCampanaConfigModal(clientId, taskId){
+  var c=(DB.clients||[]).find(function(x){ return String(x.id)===String(clientId); });
+  var t=c&&(c.tasks||[]).find(function(x){ return String(x.id)===String(taskId); });
+  if(!t) return;
+  var link=(t.lanzOk&&t.lanzOk.campana)||'';
+  var pie=function(){ return '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap">'
+    +'<button class="btn btn-sm" onclick="apConfirmarTareaModal('+c.id+','+t.id+')">← Volver</button>'
+    +(link?'<a class="btn btn-sm btn-primary" href="'+esc(link)+'" target="_blank" rel="noopener">Ver en Meta ↗</a>':'')+'</div>'; };
+  var pintar=function(cuerpo){ document.getElementById('modal-root').innerHTML=''
+    +'<div class="modal-overlay" onclick="if(event.target===this)closeModal()"><div class="modal" style="max-width:640px;width:94%;max-height:88vh;overflow:auto">'
+    +'<div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px">La campaña · '+esc(c.name||'')+'</div>'
+    +cuerpo+pie()+'</div></div>'; };
+  pintar('<div style="font-size:12.5px;color:var(--text2);padding:20px 0">Trayendo la configuración de Meta…</div>');
+  var actId=c.metaAccountId?(String(c.metaAccountId).indexOf('act_')===0?c.metaAccountId:'act_'+c.metaAccountId):'';
+  if(!c.metaToken||!actId){
+    return pintar('<div style="font-size:12.5px;color:var(--amberx);padding:14px 0;line-height:1.55">Este cliente no tiene la cuenta de Meta conectada en el tracker (falta la cuenta publicitaria o el token), así que no puedo mostrar la configuración. Abrila en Meta.</div>');
+  }
+  var tok=encodeURIComponent(c.metaToken), G='https://graph.facebook.com/v25.0/';
+  var get=async function(u){ var r=await fetch(u); var d=await r.json(); if(d&&d.error) throw new Error(d.error.message||'error de Meta'); return d; };
+  try{
+    var adIds=_lzIdsDeUrl(link,'selected_ad_ids'), campIds=_lzIdsDeUrl(link,'selected_campaign_ids'), asIds=_lzIdsDeUrl(link,'selected_adset_ids');
+    var ads=[];
+    if(adIds.length){
+      var dA=await get(G+'?ids='+adIds.join(',')+'&fields='+encodeURIComponent('name,effective_status,adset_id,campaign_id,creative{object_story_spec,asset_feed_spec}')+'&access_token='+tok);
+      ads=adIds.map(function(i){ return dA[i]; }).filter(Boolean);
+      ads.forEach(function(a){ if(a.campaign_id&&campIds.indexOf(a.campaign_id)<0) campIds.push(a.campaign_id); if(a.adset_id&&asIds.indexOf(a.adset_id)<0) asIds.push(a.adset_id); });
+    }
+    if(!campIds.length && !asIds.length) throw new Error('el link no dice qué campaña es');
+    var cf='name,objective,effective_status,daily_budget,lifetime_budget,bid_strategy,buying_type,special_ad_categories,smart_promotion_type';
+    var dC=campIds.length?await get(G+'?ids='+campIds.join(',')+'&fields='+encodeURIComponent(cf)+'&access_token='+tok):{};
+    if(!asIds.length && campIds.length){
+      var dl=await get(G+campIds[0]+'/adsets?fields=id&limit=50&access_token='+tok); asIds=(dl.data||[]).map(function(x){ return x.id; });
+    }
+    var af='name,effective_status,optimization_goal,billing_event,promoted_object,daily_budget,lifetime_budget,destination_type,attribution_spec,targeting,campaign_id';
+    var dS=asIds.length?await get(G+'?ids='+asIds.join(',')+'&fields='+encodeURIComponent(af)+'&access_token='+tok):{};
+    var html='';
+    campIds.forEach(function(id){ var k=dC[id]; if(!k) return;
+      html+=_lzBloque('Campaña',[['Nombre',k.name],['Estado',k.effective_status],['Objetivo',LZ_OBJETIVOS[k.objective]||k.objective],
+        ['Presupuesto de campaña (CBO)',k.daily_budget?_lzPlata(k.daily_budget,'por día'):(k.lifetime_budget?_lzPlata(k.lifetime_budget,'total'):'No: va por conjunto')],
+        ['Campaña Advantage+',k.smart_promotion_type&&k.smart_promotion_type!=='GUIDED_CREATION'?'Sí':'No'],
+        ['Estrategia de puja',k.bid_strategy||''],['Categoría especial',(k.special_ad_categories||[]).length?(k.special_ad_categories||[]).join(', '):'Ninguna']]);
+    });
+    asIds.forEach(function(id){ var s=dS[id]; if(!s) return;
+      var po=s.promoted_object||{}, attr=(s.attribution_spec||[]).map(function(a){ return a.window_days+' día'+(a.window_days>1?'s':'')+' tras '+(a.event_type==='CLICK_THROUGH'?'clic':'ver'); }).join(', ');
+      html+=_lzBloque('Conjunto de anuncios · '+(s.name||''),[['Estado',s.effective_status],['Optimiza para',LZ_OPTIM[s.optimization_goal]||s.optimization_goal],
+        ['Evento de conversión',po.custom_event_type||po.custom_conversion_id||''],['Píxel / conjunto de datos',po.pixel_id||''],
+        ['Destino',s.destination_type||''],['Presupuesto del conjunto',s.daily_budget?_lzPlata(s.daily_budget,'por día'):(s.lifetime_budget?_lzPlata(s.lifetime_budget,'total'):'Lo maneja la campaña')],
+        ['Atribución',attr]]);
+      html+=_lzBloque('Segmentación · '+(s.name||''), _lzSegm(s.targeting));
+    });
+    if(ads.length){
+      html+=_lzBloque('Anuncios ('+ads.length+')', ads.map(function(a){
+        var os=(a.creative&&a.creative.object_story_spec)||{}, ld=os.link_data||{}, vd=os.video_data||{};
+        var dest=ld.link||((vd.call_to_action||{}).value||{}).link||'';
+        return [a.name, (a.effective_status||'')+(dest?(' · lleva a '+dest):'')];
+      }));
+    }
+    pintar(html||'<div style="font-size:12.5px;color:var(--text2);padding:14px 0">Meta no devolvió datos de esta campaña.</div>');
+  }catch(e){
+    pintar('<div style="font-size:12.5px;color:var(--amberx);padding:14px 0;line-height:1.55">No pude traer la configuración de Meta: '+esc(e.message||String(e))
+      +'. Si los anuncios todavía están en borrador sin publicar, Meta no los muestra fuera del Administrador: abrila en Meta.</div>');
+  }
+}
