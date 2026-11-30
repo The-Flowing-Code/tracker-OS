@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>¿Cómo venimos? · flowing code</title>
+<style>
+  :root{--bg:#080A0F;--fg:#F2F0EB;--mut:rgba(242,240,235,.55);--mid:#1A1D26;--line:rgba(242,240,235,.1);--lima:#C8FF47;color-scheme:dark}
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;background:var(--bg);color:var(--fg);font-family:Inter,system-ui,-apple-system,sans-serif}
+  main{max-width:520px;margin:0 auto;padding:40px 20px 56px}
+  .marca{font-size:13px;font-weight:800;letter-spacing:-.02em;color:var(--lima)}
+  h1{font-size:28px;font-weight:800;letter-spacing:-.03em;line-height:1.15;margin:22px 0 8px}
+  .sub{font-size:15px;line-height:1.6;color:var(--mut);margin:0 0 28px}
+  .q{margin-bottom:26px}
+  .q p{font-size:16px;line-height:1.5;margin:0 0 12px}
+  .esc{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  .esc button{font:600 17px Inter,system-ui,sans-serif;color:var(--fg);background:var(--mid);border:1px solid var(--line);border-radius:12px;padding:14px 0;cursor:pointer}
+  .esc button.on{background:var(--lima);color:var(--bg);border-color:var(--lima)}
+  .ext{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:6px}
+  textarea{width:100%;min-height:110px;font:15px/1.55 Inter,system-ui,sans-serif;color:var(--fg);background:var(--mid);border:1px solid var(--line);border-radius:12px;padding:12px 14px;resize:vertical}
+  .enviar{width:100%;font:700 16px Inter,system-ui,sans-serif;color:var(--bg);background:var(--lima);border:0;border-radius:12px;padding:15px;cursor:pointer;margin-top:4px}
+  .enviar:disabled{opacity:.45;cursor:default}
+  .err{font-size:14px;color:#ff8a6b;min-height:20px;margin-top:10px}
+  .fin{text-align:center;padding-top:60px}
+  .fin h1{margin-top:0}
+</style>
+</head>
+<body>
+<main id="app">
+  <div class="marca">flowing code</div>
+  <h1>¿Cómo venimos?</h1>
+  <p class="sub">Tres preguntas, un minuto. Nos sirve para saber qué ajustar con vos.</p>
+
+  <div class="q">
+    <p>1. ¿Qué tan conforme estás con el servicio?</p>
+    <div class="esc" data-k="servicio"></div>
+    <div class="ext"><span>Nada</span><span>Muy conforme</span></div>
+  </div>
+  <div class="q">
+    <p>2. ¿Qué tan claro te queda cómo vienen tus campañas?</p>
+    <div class="esc" data-k="claridad"></div>
+    <div class="ext"><span>Nada claro</span><span>Muy claro</span></div>
+  </div>
+  <div class="q">
+    <p>3. ¿Qué te gustaría que mejoremos? <span style="color:var(--mut)">(opcional)</span></p>
+    <textarea id="mejora" maxlength="2000" placeholder="Lo que quieras contarnos"></textarea>
+  </div>
+  <button class="enviar" id="enviar" disabled>Enviar</button>
+  <div class="err" id="err"></div>
+</main>
+<script>
+/* La encuesta del reporte semanal (Angie, 30/11/2026). El token va en el #, como
+   en r/index.html: es el del link del reporte de esa semana, y no viaja al
+   servidor salvo para guardar la respuesta (rpc/enviar_satisfaccion, migración
+   067), que sin un token válido no guarda nada. La página no lee nada. */
+(function(){
+  var SB_URL='https://onnysveksgxtmspxgbow.supabase.co';
+  var SB_KEY='sb_publishable_2gpOBfyUspnqRSKH0egoZA_4A6TqMKv';
+  var app=document.getElementById('app'), err=document.getElementById('err'), btn=document.getElementById('enviar');
+  var tok=(location.hash||'').replace(/^#/,'').trim();
+  function cartel(t,s){ app.innerHTML='<div class="fin"><div class="marca">flowing code</div><h1 style="margin-top:22px">'+t+'</h1><p class="sub">'+s+'</p></div>'; }
+  if(!/^[0-9a-f]{32}$/.test(tok)){ cartel('Este link no está completo','Pedile al equipo de flowing code que te lo vuelva a pasar.'); return; }
+  var r={servicio:0, claridad:0};
+  [].forEach.call(document.querySelectorAll('.esc'), function(box){
+    var k=box.getAttribute('data-k');
+    for(var i=1;i<=5;i++){ (function(n){
+      var b=document.createElement('button'); b.type='button'; b.textContent=n;
+      b.setAttribute('aria-label', n+' de 5');
+      b.onclick=function(){ r[k]=n; [].forEach.call(box.children,function(x){ x.classList.remove('on'); }); b.classList.add('on'); btn.disabled=!(r.servicio&&r.claridad); };
+      box.appendChild(b); })(i); }
+  });
+  btn.onclick=function(){
+    btn.disabled=true; err.textContent='';
+    fetch(SB_URL+'/rest/v1/rpc/enviar_satisfaccion',{method:'POST',
+      headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'},
+      body:JSON.stringify({p_token:tok, p_servicio:r.servicio, p_claridad:r.claridad, p_mejora:document.getElementById('mejora').value})})
+    .then(function(x){ if(!x.ok) throw new Error(x.status); return x.json(); })
+    .then(function(ok){
+      if(ok===true) cartel('¡Gracias!','Lo leemos en el equipo y lo usamos para ajustar lo que sigue.');
+      else cartel('No pudimos guardarla','Puede que el link esté mal copiado. Pedile al equipo que te lo vuelva a pasar.');
+    })
+    .catch(function(){ err.textContent='No se pudo enviar. Revisá la conexión y probá de nuevo.'; btn.disabled=false; });
+  };
+})();
+</script>
+</body>
+</html>
