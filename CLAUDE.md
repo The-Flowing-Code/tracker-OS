@@ -57,15 +57,27 @@ Claude tildan una tarea mandando un hecho a `maquina.hechos` (agregar_hechos,
 lo pasa a `csmTareas[id]` con `por:'claude'`, `evidencia` y la fecha del hecho,
 una sola vez (`datos.csmHechosAplicados`) y nunca encima de una tildada a mano.
 
-`js/tareas.js` (29/11/2026, llamadas del 27/11 con Ash y con Agus): la vista «Todo» de
-Panel 360 › Tareas (antes «Tickets»), la que abre por defecto (`tkVista()`, llave
-`evold-tk-vista-2`). Junta por cliente los tickets abiertos (`_ticketRows`), las tareas
-sin hacer de la etapa actual del Plan (`CSM_ETAPAS`, sin las de `cliente` ni `claude`; con
-«Mías» solo las del rol, csm o delivery) y lo que falta para lanzar (`_lzReq`); no guarda
-nada propio, tilda con `csmTildar` y abre con `ticketEditarModal`, `lz2Completar` y
-`lzOkModal`. «Pedir aprobación» (`apModal`/`apPedir`) crea una tarea `estado:'revision'`
-con `aprobador` Angie y `aprobacion:{que, link, nota, por, at}`, que cae en Bandeja ›
-Para aprobar, y avisa por WhatsApp como el OK de lanzamiento (`_apAvisar`).
+`js/tareas.js` (29 y 30/11/2026; diseño «Tareas: una lista, tres vistas», pantallas 36 a
+40 del artifact Panel 360 — Rediseño): una sola lista de tareas que se mira en tres lugares,
+sin guardar nada propio. `tuTodas()` junta los tickets (`_ticketRows`), las tareas del Plan
+(`CSM_ETAPAS`; de Delivery = `c.owner`, del CSM = la persona con rol csm, del cliente =
+«Esperando al cliente», de quien lleva al cliente) y se tilda con `toggleTask`/`csmTildar`.
+- Panel 360 › Tareas (`tuHtml`, la vista es siempre «todo»): por persona (Mías, cada
+  persona, Todo el equipo) y por fecha (Vencidas, Hoy, Esta semana, Más adelante, Sin fecha,
+  Esperando al cliente). Las del Plan no tienen fecha: van a «Sin fecha».
+- Ficha › Plan (`tuPlanHtml`, desde `_fichaPlan`): etapas en barra, grupos Equipo / Tuyas /
+  Esperando al cliente con los tickets adentro, «Ver hechas»; lo de antes queda plegado en
+  «Plan detallado» (`_fichaPlanViejo`).
+- Pipeline › Lista (`tuListaHtml`): clientes por prioridad (`tuPrioridad`: alta con una vencida,
+  un 1 o 2 en la encuesta o el lanzamiento vencido; media si lanza en menos de 7 días, un 3 o
+  espera al cliente) con su panel; el chip «Por lanzar» es la tabla para Ash
+  (`tuLanzarTablaHtml`), cuyas celdas ciclan con `lanzGuardar`.
+- Arriba del Pipeline (`tuKpisHtml`): activos, bajas en 30 días (`c.bajaAt`), satisfechos (la
+  encuesta, migración 068), en prioridad y garantía (`c.garantia`).
+«Pedir aprobación» (`apModal`/`apPedir`) crea una tarea `estado:'revision'` con `aprobador`
+Angie y `aprobacion:{que, link, nota, por, at}`, que cae en Bandeja › Para aprobar, y avisa por
+WhatsApp como el OK de lanzamiento (`_apAvisar`). «Recordarle por WhatsApp» (`tuRecordar`)
+copia el mensaje; no manda nada.
 
 Etiqueta de atención (03/11/2026): `datos.atencion` = 'urgente' | 'monitoreo'
 (sin la clave = sin etiqueta), con `atencionAt` (ISO) y `atencionPor` (mail de

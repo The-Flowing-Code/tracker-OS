@@ -1095,32 +1095,66 @@ body.light .fx-fecha{color-scheme:light}
 .lz-sel.lz-no{background:rgba(216,90,48,.16);color:var(--redx)}
 .lz-sel.lz-med{background:rgba(240,138,40,.18);color:var(--amberx)}
 .lz-sel.lz-proc{background:var(--bg3);color:var(--text)}
-/* Tareas: todo en una sola lista (Angie, 29/11/2026), js/tareas.js */
-.tu-ctrl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
-.tu-ps{display:flex;gap:6px}
-.tu-p{font:500 12.5px var(--font);color:var(--text2);background:var(--bg2);border:1px solid var(--border);border-radius:999px;padding:6px 13px;cursor:pointer}
-.tu-p.on{background:var(--strong);color:var(--bg);border-color:var(--strong)}
-.tu-q{flex:1;min-width:140px;max-width:280px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);padding:6px 10px;font:inherit;font-size:12.5px}
-.tu-g{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);margin-bottom:14px;overflow:hidden}
-.tu-gt{display:flex;align-items:center;gap:10px;padding:12px 16px 8px;flex-wrap:wrap}
-.tu-gt b{font-size:14.5px;font-weight:600;color:var(--strong);cursor:pointer}
-.tu-gt span{font-size:12px;color:var(--text3)}
-.tu-mini{font:500 11.5px var(--font);color:var(--text3);background:transparent;border:1px solid var(--border);border-radius:999px;padding:3px 10px;cursor:pointer}
-.tu-mini:hover{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,var(--border))}
-.tu-fila{display:flex;align-items:center;gap:10px;padding:10px 16px;border-top:1px solid var(--border);cursor:pointer;min-width:0}
-.tu-fila:hover{background:color-mix(in srgb,var(--strong) 3%,transparent)}
-.tu-ck{flex:none;width:18px;height:18px;border-radius:5px;border:1.5px solid var(--border2);background:transparent;cursor:pointer;padding:0}
-.tu-ck:hover{border-color:var(--accent)}
-.tu-ck-no{visibility:hidden}
-.tu-chip{flex:none;font-size:11px;border-radius:999px;padding:2px 9px;white-space:nowrap}
-.tu-tk{background:var(--bg3);color:var(--text2)}
-.tu-pl{background:color-mix(in srgb,var(--accent2,#47FFC8) 12%,transparent);color:var(--accent2,#47FFC8)}
-.tu-lz{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
-.tu-ap{background:color-mix(in srgb,var(--amberx) 14%,transparent);color:var(--amberx)}
-.tu-txt{flex:1;min-width:0;font-size:13px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tu-meta{flex:none;font-size:11.5px;color:var(--text3);white-space:nowrap}
-.tu-vacio{padding:40px 20px;text-align:center;border:1px dashed var(--border2);border-radius:var(--radius-lg);font-size:13px;color:var(--text3)}
-@media (max-width:700px){.tu-fila{flex-wrap:wrap}.tu-txt{flex-basis:100%;order:3;white-space:normal}.tu-ck-no{display:none}}
+/* Tareas: una lista, tres vistas (Angie, 30/11/2026), js/tareas.js */
+.tu2{display:flex;flex-direction:column;gap:14px}
+.tu2-cab{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tu2-chips{display:flex;flex-wrap:wrap;gap:4px}
+.tu2-fchips{margin:4px 0 14px}
+.tu2-chip{height:32px;padding:0 12px;border:0;border-radius:8px;font:inherit;font-size:13px;cursor:pointer;background:transparent;color:var(--text2)}
+.tu2-chip span{color:var(--text3);font-weight:400}
+.tu2-chip.on{background:var(--bg3);color:var(--strong);font-weight:600}
+.tu2-q{width:200px;max-width:100%;height:34px;background:transparent;border:1px solid var(--border);border-radius:9px;color:var(--text);padding:0 12px;font:inherit;font-size:13px}
+.tu2-box{border:1px solid var(--border);border-radius:14px;padding-bottom:10px;min-width:0}
+.tu2-gh{display:flex;justify-content:space-between;align-items:center;padding:16px 18px 4px;font-size:12px;color:var(--text3)}
+.tu2-gh .n{color:var(--text3);opacity:.7}
+.tu2-gh a{font-size:12px;color:var(--text2);text-decoration:underline;text-underline-offset:3px}
+.tu2-row{display:flex;align-items:center;gap:12px;padding:9px 18px;cursor:default;min-width:0}
+.tu2-row[onclick]{cursor:pointer}
+.tu2-row:hover{background:color-mix(in srgb,var(--strong) 4%,transparent)}
+.tu2-ck{appearance:none;-webkit-appearance:none;width:18px;height:18px;margin:0;flex-shrink:0;border-radius:5px;border:1.5px solid var(--text3)!important;background:transparent;cursor:pointer;position:relative}
+.tu2-ck::after{content:"";position:absolute;left:5px;top:1.5px;width:4px;height:9px;border:solid var(--bg);border-width:0 2px 2px 0;transform:rotate(45deg);opacity:0}
+.tu2-ck:checked{background:var(--strong);border-color:var(--strong)}.tu2-ck:checked::after{opacity:1}
+.tu2-ck:disabled{opacity:.5;cursor:default}
+.tu2-row.hecha .tu2-t{text-decoration:line-through;color:var(--text3)}
+.tu2-t{flex:1;min-width:0;font-size:14px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tu2-tag{font-size:11.5px;color:var(--text3);font-variant-numeric:tabular-nums}
+.tu2-cli{font-size:12.5px;color:var(--text2);white-space:nowrap;text-decoration:none}
+.tu2-cli:hover{color:var(--strong)}
+.tu2-due{min-width:120px;text-align:right;font-size:12.5px;color:var(--text3);white-space:nowrap}
+.tu2-vacio{padding:24px 18px;font-size:14px;color:var(--text2)}
+.tu2-st{display:flex;gap:4px;margin-top:4px}
+.tu2-st button{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:10px 4px;background:transparent;border:0;font:inherit;cursor:pointer;text-align:left;color:var(--text3);font-size:12.5px}
+.tu2-st button i{width:100%;height:3px;border-radius:2px;display:block}
+.tu2-st button.on{color:var(--strong);font-weight:600}
+.tu2-linea{font-size:13px;color:var(--text3)}
+.tu2-plan .tu2-gh{padding-left:0;padding-right:0}.tu2-plan .tu2-row{padding-left:0;padding-right:0}
+.tu2-ver{margin-top:10px;padding:0;background:transparent;border:0;font:inherit;font-size:12px;color:var(--text3);cursor:pointer;text-align:left}
+.tu2-ks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.tu2-k{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border:1px solid var(--border);border-radius:12px;min-width:0}
+.tu2-k .l{font-size:12px;color:var(--text3)}.tu2-k b{font-size:26px;font-weight:700;color:var(--strong);letter-spacing:-.02em}
+.tu2-k .s{font-size:12px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tu2-k.on b{color:var(--redx)}
+.tu2-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:14px;align-items:start}
+.tu2-crow{display:flex;align-items:center;gap:12px;width:100%;padding:10px 18px;background:transparent;border:0;font:inherit;text-align:left;cursor:pointer;color:var(--text)}
+.tu2-crow:hover{background:color-mix(in srgb,var(--strong) 4%,transparent)}
+.tu2-crow.on{background:var(--bg3)}
+.tu2-cn{flex:1;min-width:0;display:flex;flex-direction:column}
+.tu2-cn b{font-size:14px;font-weight:600;color:var(--strong)}
+.tu2-cn small{font-size:12px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tu2-dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--text3)}
+.tu2-dot.alta{background:var(--redx)}.tu2-dot.media{background:var(--amberx)}
+.tu2-ph{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:16px 18px 4px}
+.tu2-ph b{display:block;font-size:17px;color:var(--strong)}.tu2-ph small{font-size:12.5px;color:var(--text3)}
+.tu2-tab{width:100%;border-collapse:collapse;font-size:13px;min-width:1100px}
+.tu2-tab th{text-align:left;font-weight:500;font-size:12px;color:var(--text3);padding:12px 14px;border-bottom:1px solid var(--border)}
+.tu2-tab td{padding:10px 14px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle}
+.tu2-tab td small{display:block;font-size:12px;color:var(--text3)}
+.tu2-tab td a{color:var(--strong);text-decoration:none}
+.tu2-cel button{min-width:56px;height:30px;border:1px solid var(--border);border-radius:7px;background:transparent;font:inherit;font-size:12.5px;cursor:pointer}
+.tu2-cel button:hover{border-color:var(--accent)}
+.tu2-prox{max-width:260px;color:var(--text2)!important}
+@media (max-width:900px){.tu2-ks{grid-template-columns:repeat(2,minmax(0,1fr))}.tu2-split{grid-template-columns:1fr}}
+@media (max-width:700px){.tu2-row{flex-wrap:wrap}.tu2-t{flex-basis:calc(100% - 40px);white-space:normal}.tu2-due{min-width:0;text-align:left}}
 /* Diseño 24 · Pipeline en lista (24/11/2026) */
 .lz2-pills{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0 16px}
 .lz2-p{font:500 13px var(--font);color:var(--text2);background:var(--bg2);border:1px solid var(--border);border-radius:999px;padding:8px 15px;cursor:pointer}
@@ -16032,8 +16066,9 @@ function _tkFiltroPintar(){
 var TK_PIPE_ORDEN=['','delegada','proceso','revision','revisada','bloqueada','finalizada'];
 
 function tkVista(){
-  /* «Todo» es la lista única (js/tareas.js, Angie, 29/11/2026) y la que abre. */
-  try{ return localStorage.getItem('evold-tk-vista-2')||'todo'; }catch(e){ return 'todo'; }
+  /* Una sola lista (js/tareas.js; diseño «Tareas: una lista, tres vistas», Angie,
+     30/11/2026): no hay una lista de tickets aparte, así que la vista es siempre «todo». */
+  return 'todo';
 }
 function setTkVista(v){
   try{ localStorage.setItem('evold-tk-vista-2', v); }catch(e){}
@@ -33418,6 +33453,13 @@ function _fichaEquipo(c){
   +(arq?'':'<div class="fe-pie">«Cómo hablarle» sale del arquetipo del cliente, que todavía no está cargado.</div>');
 }
 function _fichaPlan(c){
+  /* Diseño 38 (Angie, 30/11/2026): el Plan por etapa con los tickets adentro
+     (js/tareas.js). Lo de antes —notas, bloqueos y mensajes de cada tarea— queda
+     plegado abajo, sin cambios. */
+  if(typeof tuPlanHtml==='function') return tuPlanHtml(c)+_fichaPliegue('Plan detallado: notas, bloqueos y mensajes', _fichaPlanViejo(c));
+  return _fichaPlanViejo(c);
+}
+function _fichaPlanViejo(c){
   var t=(typeof successTareasHtml==='function')?successTareasHtml(c):'';
   var n=(c.tasks||[]).filter(function(x){ return x&&!x.done&&!x.deleted&&!x.archived; }).length;
   return _fichaPasos(c)+'<div class="fl-ruta">'+_p360FichaHtml(c, false)+'</div>'
@@ -46955,7 +46997,9 @@ function p360Html(){
     // Las mismas cifras que el Mirador, arriba del tablero: aca es donde se
     // trabaja la cartera todos los dias, y tenerlas en otra pantalla obligaba a
     // ir y volver para saber quien lanza esta semana.
-    +((typeof _overviewMetricsHtml==='function')?_overviewMetricsHtml(null, sel):'')
+    /* Diseño 39 (Angie, 30/11/2026): cinco números arriba —activos, bajas, satisfechos,
+       en prioridad y garantía— en vez de las tarjetas del Mirador (js/tareas.js). */
+    +((typeof tuKpisHtml==='function')?tuKpisHtml():((typeof _overviewMetricsHtml==='function')?_overviewMetricsHtml(null, sel):''))
     // El renglon gris de resumen -"13 clientes en X, 6 con algo trabado, 18
     // ocultos"- se saco: arriba ya estan las tarjetas del Mirador con las
     // mismas cifras, y el tablero de abajo se cuenta solo. Las etapas de venta
@@ -46974,7 +47018,9 @@ function p360Html(){
       : '')
     +((vista==='faltan') ? _p360FaltanHtml(faltan) : '')
     // La planilla de lanzamientos de Ashtyn, como vista (10/11/2026): js/lista-lanzamientos.js
-    +((vista==='lista' && typeof p360ListaHtml==='function') ? p360ListaHtml(ver, cols) : '')
+    /* Diseño 36 y 40 (Angie, 30/11/2026): clientes por prioridad con su panel, y
+       «Por lanzar» como tabla (js/tareas.js). La lista anterior queda como respaldo. */
+    +((vista==='lista') ? ((typeof tuListaHtml==='function') ? tuListaHtml(ver, cols) : ((typeof p360ListaHtml==='function') ? p360ListaHtml(ver, cols) : '')) : '')
     +'<div'+((vista==='etapas')?'':' hidden')+'>'
     +'<div class="p3scroll"><div class="p3cols">'
     +cols.map(function(col){
