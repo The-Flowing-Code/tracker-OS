@@ -297,9 +297,16 @@ function lzOkModal(clientId){
     +'<div class="modal-overlay" onclick="if(event.target===this)closeModal()">'
     +'<div class="modal" style="max-width:620px;width:92%">'
     +'<div style="font-size:15px;font-weight:600;color:var(--strong);margin-bottom:4px">Pedir el OK de lanzamiento · '+esc(c.name||'')+'</div>'
-    +'<div style="font-size:11.5px;color:var(--text3);margin-bottom:14px;line-height:1.55">Queda como tarea esperando la aprobación de Angie, y a ella le llega todo ordenado por WhatsApp. Angie revisa a las 10 y a las 17 h: <b style="color:var(--text)">la próxima revisión es '+esc((typeof proximaRevision==='function')?proximaRevision().txt:'en la próxima ronda')+'</b>.</div>'
+    +'<div style="font-size:11.5px;color:var(--text3);margin-bottom:14px;line-height:1.55">Queda como tarea esperando la aprobación de quien elijas abajo (Angie, si no cambiás nada), y a esa persona le llega todo ordenado por WhatsApp. Angie revisa a las 10 y a las 17 h: <b style="color:var(--text)">la próxima revisión es '+esc((typeof proximaRevision==='function')?proximaRevision().txt:'en la próxima ronda')+'</b>.</div>'
     +(f.length?('<div style="font-size:11.5px;color:var(--amberx);margin-bottom:12px">En la lista todavía falta: '+esc(f.join(', '))+'.</div>'):'')
     +'<div style="display:flex;flex-direction:column;gap:10px">'
+      +(function(){ var def=(typeof _respMail==='function')?_respMail('Angie'):'';
+        var ps=[]; try{ ps=(personas()||[]).filter(function(p){ return p&&p.email; }); }catch(e){}
+        if(!ps.length) return '';
+        return '<div><div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px">Lo aprueba</div>'
+          +'<select id="lzok-aprob" style="width:100%;padding:8px 11px;border-radius:var(--radius);border:1px solid var(--border2);background:var(--bg3);color:var(--text);font-size:12.5px">'
+          +ps.map(function(p){ var m=String(p.email); return '<option value="'+esc(m)+'"'+(def&&m.toLowerCase()===String(def).toLowerCase()?' selected':'')+'>'+esc(p.nombre||m)+'</option>'; }).join('')
+          +'</select><div style="font-size:11px;color:var(--text3);margin-top:4px">Le llega por WhatsApp a esta persona, aunque seas vos.</div></div>'; })()
       +campo('lzok-loom','Loom (opcional)','https://www.loom.com/share/…','')
       +'<div style="font-size:11.5px;color:var(--text2);line-height:1.5">Revisaste (y el Loom muestra, si lo hay), en este orden:</div>'
       +'<div style="display:flex;flex-direction:column;gap:4px;margin-top:-4px">'
@@ -334,7 +341,8 @@ function lzOkPedir(clientId){
           dataset:v('lzok-dataset'), at:new Date().toISOString(), por:(typeof SB!=='undefined'&&SB.email)||''};
   var adj=[['Loom',ok.loom],['Campaña',ok.campana],['Creativos',ok.creativos],['Landing o primer mensaje',ok.landing],['Dataset',ok.dataset]]
     .filter(function(x){ return /^https?:\/\//i.test(x[1]); }).map(function(x){ return {url:x[1], label:x[0]}; });
-  var aprob=(typeof _respMail==='function')?_respMail('Angie'):'Angie';
+  // Quién aprueba se elige en el pedido (Angie, 30/11/2026); por defecto, Angie.
+  var aprob=v('lzok-aprob')||((typeof _respMail==='function')?_respMail('Angie'):'Angie');
   var t={id:Date.now()+Math.floor(Math.random()*1000), text:'Aprobar el lanzamiento de '+(c.name||''),
     responsible:ok.por||'Ashy', aprobador:aprob, estado:'revision', revisionAt:ok.at, done:false,
     source:'Lanzamiento', creadoAt:ok.at, lanzOk:ok,
@@ -347,7 +355,7 @@ function lzOkPedir(clientId){
   try{ showTickets(); }catch(e){}
   var prox=(typeof proximaRevision==='function')?proximaRevision():{at:'',txt:'en la próxima revisión'};
   t.revisionProxima=prox.at; try{ save(); }catch(e){}
-  if(typeof toast==='function') toast((mandado?'Pedido. A Angie le llegó por WhatsApp.'
+  if(typeof toast==='function') toast((mandado?('Pedido. A '+((typeof personaNombre==='function')?personaNombre(aprob):'quien aprueba')+' le llegó por WhatsApp.')
     :'Pedido: quedó la tarea, pero el WhatsApp no salió desde este navegador.')+' Lo revisa '+prox.txt+'.');
 }
 
@@ -360,7 +368,7 @@ function _lzOkAvisar(c, t){
     var mail=t.aprobador||'', num=(typeof telDe==='function'&&mail)?telDe(mail):'';
     var proxy=(typeof getGhlProxy==='function')?getGhlProxy():{};
     if(!num || !proxy.url) return false;
-    if(typeof soyYo==='function' && soyYo(mail)) return true;
+    // Se avisa siempre a quien aprueba, aunque lo pida esa misma persona (Angie, 30/11/2026).
     var o=t.lanzOk||{};
     var txt='OK de lanzamiento · '+(c.name||'')+'\n'
       +'1. Loom: '+(o.loom||'sin Loom (revisado a mano)')+'\n'
