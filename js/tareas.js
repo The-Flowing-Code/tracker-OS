@@ -147,6 +147,21 @@ function tuNueva(clientId){
   }
 }
 
+/* El título de una tarea con sus links clickeables (30/11/2026): cada URL se muestra corta
+   (sin https:// ni www.) y abre en otra pestaña; el resto del texto se escapa como siempre. */
+function _tuConLinks(t){
+  var s=String(t===null||t===undefined?'':t), out='', i=0, m, rx=/https?:\/\/[^\s<>"']+/gi;
+  while((m=rx.exec(s))){
+    var u=m[0].replace(/[.,;:!?)\]]+$/,'');
+    out+=esc(s.slice(i,m.index));
+    var corto=u.replace(/^https?:\/\/(www\.)?/i,'');
+    if(corto.length>48) corto=corto.slice(0,45)+'…';
+    out+='<a href="'+esc(u)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="color:var(--accent)">'+esc(corto)+'</a>';
+    i=m.index+u.length; rx.lastIndex=i;
+  }
+  return out+esc(s.slice(i));
+}
+
 function _tuFila(x, conCliente, conQuien){
   var c=x.c, cid=c.id, id=(x.kind==='ticket')?String(x.id):('\''+esc(String(x.id))+'\'');
   var late=(x.cuando==='venc');
@@ -155,7 +170,7 @@ function _tuFila(x, conCliente, conQuien){
   return '<div class="tu2-row'+(x.done?' hecha':'')+'"'+abrir+'>'
     +'<input type="checkbox" class="tu2-ck"'+(x.done?' checked':'')+(x.auto?' disabled title="Se marca sola"':'')
       +' aria-label="Completar '+esc(x.title)+'" onclick="event.stopPropagation();tuTildar(\''+x.kind+'\','+cid+','+id+',this.checked)">'
-    +'<span class="tu2-t">'+esc(x.title)+'</span>'
+    +'<span class="tu2-t">'+_tuConLinks(x.title)+'</span>'
     +(x.tag?'<span class="tu2-tag">'+esc(x.tag)+'</span>':'')
     +(conCliente?'<a class="tu2-cli" href="javascript:void(0)" onclick="event.stopPropagation();fichaCliente('+cid+',\'plan\')">'+esc(c.name||'')+'</a>':'')
     +'<span class="tu2-due">'+(conQuien?esc(x.cliente?'Cliente':_tuNombre(x.quien))+(due?' · ':''):'')
