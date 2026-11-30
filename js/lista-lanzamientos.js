@@ -508,6 +508,10 @@ var LZ_OPTIM={OFFSITE_CONVERSIONS:'Conversiones en el sitio',LEAD_GENERATION:'Cl
   LANDING_PAGE_VIEWS:'Visitas a la página de destino',CONVERSATIONS:'Conversaciones',REACH:'Alcance',IMPRESSIONS:'Impresiones',
   QUALITY_LEAD:'Clientes potenciales de calidad',VALUE:'Valor',THRUPLAY:'Reproducciones'};
 
+var LZ_ESTADO={ACTIVE:'Activo',PAUSED:'Pausado',CAMPAIGN_PAUSED:'Pausado (por la campaña)',ADSET_PAUSED:'Pausado (por el conjunto)',IN_PROCESS:'En proceso',WITH_ISSUES:'Con problemas',PENDING_REVIEW:'En revisión',DISAPPROVED:'Rechazado',ARCHIVED:'Archivado',DELETED:'Borrado'};
+var LZ_EVENTO={LEAD:'Cliente potencial',SCHEDULE:'Agendar',COMPLETE_REGISTRATION:'Registro completado',CONTACT:'Contacto',PURCHASE:'Compra',SUBMIT_APPLICATION:'Solicitud enviada',OTHER:'Otro'};
+var LZ_PLAT={facebook:'Facebook',instagram:'Instagram',messenger:'Messenger',audience_network:'Audience Network',whatsapp:'WhatsApp',threads:'Threads'};
+function _lzE(v){ return LZ_ESTADO[v]||v||''; }
 function _lzIdsDeUrl(u, k){
   var m=new RegExp('[?&]'+k+'=([^&#]+)').exec(String(u||''));
   return m?decodeURIComponent(m[1]).split(',').map(function(x){ return x.trim(); }).filter(Boolean):[];
@@ -529,7 +533,7 @@ function _lzSegm(t){
   out.push(['Público Advantage+ (IA de Meta)', adv===1?'Sí: Meta amplía el público':'No']);
   var intereses=[]; (t.flexible_spec||[]).forEach(function(f){ (f.interests||[]).concat(f.behaviors||[]).forEach(function(i){ intereses.push(i.name); }); });
   if(intereses.length) out.push(['Intereses', intereses.slice(0,12).join(', ')]);
-  var pl=t.publisher_platforms; out.push(['Ubicaciones', pl&&pl.length?pl.join(', '):'Advantage+ (automáticas)']);
+  var pl=t.publisher_platforms; out.push(['Ubicaciones', pl&&pl.length?pl.map(function(x){ return LZ_PLAT[x]||x; }).join(', '):'Advantage+ (automáticas)']);
   return out;
 }
 function _lzBloque(tit, filas){
@@ -575,16 +579,16 @@ async function lzCampanaConfigModal(clientId, taskId){
     var dS=asIds.length?await get(G+'?ids='+asIds.join(',')+'&fields='+encodeURIComponent(af)+'&access_token='+tok):{};
     var html='';
     campIds.forEach(function(id){ var k=dC[id]; if(!k) return;
-      html+=_lzBloque('Campaña',[['Nombre',k.name],['Estado',k.effective_status],['Objetivo',LZ_OBJETIVOS[k.objective]||k.objective],
+      html+=_lzBloque('Campaña',[['Nombre',k.name],['Estado',_lzE(k.effective_status)],['Objetivo',LZ_OBJETIVOS[k.objective]||k.objective],
         ['Presupuesto de campaña (CBO)',k.daily_budget?_lzPlata(k.daily_budget,'por día'):(k.lifetime_budget?_lzPlata(k.lifetime_budget,'total'):'No: va por conjunto')],
         ['Campaña Advantage+',k.smart_promotion_type&&k.smart_promotion_type!=='GUIDED_CREATION'?'Sí':'No'],
         ['Estrategia de puja',k.bid_strategy||''],['Categoría especial',(k.special_ad_categories||[]).length?(k.special_ad_categories||[]).join(', '):'Ninguna']]);
     });
     asIds.forEach(function(id){ var s=dS[id]; if(!s) return;
-      var po=s.promoted_object||{}, attr=(s.attribution_spec||[]).map(function(a){ return a.window_days+' día'+(a.window_days>1?'s':'')+' tras '+(a.event_type==='CLICK_THROUGH'?'clic':'ver'); }).join(', ');
-      html+=_lzBloque('Conjunto de anuncios · '+(s.name||''),[['Estado',s.effective_status],['Optimiza para',LZ_OPTIM[s.optimization_goal]||s.optimization_goal],
-        ['Evento de conversión',po.custom_event_type||po.custom_conversion_id||''],['Píxel / conjunto de datos',po.pixel_id||''],
-        ['Destino',s.destination_type||''],['Presupuesto del conjunto',s.daily_budget?_lzPlata(s.daily_budget,'por día'):(s.lifetime_budget?_lzPlata(s.lifetime_budget,'total'):'Lo maneja la campaña')],
+      var po=s.promoted_object||{}, attr=(s.attribution_spec||[]).map(function(a){ return a.window_days+' día'+(a.window_days>1?'s':'')+' tras '+(a.event_type==='CLICK_THROUGH'?'clic':(a.event_type==='ENGAGED_VIDEO_VIEW'?'ver el video':'ver')); }).join(', ');
+      html+=_lzBloque('Conjunto de anuncios · '+(s.name||''),[['Estado',_lzE(s.effective_status)],['Optimiza para',LZ_OPTIM[s.optimization_goal]||s.optimization_goal],
+        ['Evento de conversión',LZ_EVENTO[po.custom_event_type]||po.custom_event_type||po.custom_conversion_id||''],['Píxel / conjunto de datos',po.pixel_id||''],
+        ['Destino',(s.destination_type&&s.destination_type!=='UNDEFINED')?({WEBSITE:'Sitio web',WHATSAPP:'WhatsApp',ON_AD:'Formulario instantáneo',MESSENGER:'Messenger',INSTAGRAM_DIRECT:'Instagram Direct'}[s.destination_type]||s.destination_type):''],['Presupuesto del conjunto',s.daily_budget?_lzPlata(s.daily_budget,'por día'):(s.lifetime_budget?_lzPlata(s.lifetime_budget,'total'):'Lo maneja la campaña')],
         ['Atribución',attr]]);
       html+=_lzBloque('Segmentación · '+(s.name||''), _lzSegm(s.targeting));
     });
@@ -592,7 +596,7 @@ async function lzCampanaConfigModal(clientId, taskId){
       html+=_lzBloque('Anuncios ('+ads.length+')', ads.map(function(a){
         var os=(a.creative&&a.creative.object_story_spec)||{}, ld=os.link_data||{}, vd=os.video_data||{};
         var dest=ld.link||((vd.call_to_action||{}).value||{}).link||'';
-        return [a.name, (a.effective_status||'')+(dest?(' · lleva a '+dest):'')];
+        return [a.name, _lzE(a.effective_status)+(dest?(' · lleva a '+dest):'')];
       }));
     }
     pintar(html||'<div style="font-size:12.5px;color:var(--text2);padding:14px 0">Meta no devolvió datos de esta campaña.</div>');
