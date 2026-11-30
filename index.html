@@ -33618,13 +33618,30 @@ function _fichaReportes(c){
    de 1 a 5, y lo que pidió mejorar. En rojo un 1 o un 2, que es lo que hay que
    hablar con él. */
 function _repSatHtml(l){
+  /* Desde la 068 (30/11/2026) cada respuesta trae `tipo` y `respuestas`: la semanal
+     (1 a 5, qué faltó y un comentario) y la del cierre de mes (recomendación 0 a 10,
+     claridad, soporte y qué cambiaría). Las de la 067 se muestran como antes. */
   if(!l||!l.length) return '';
-  var nota=function(t,n){ var col=n<=2?'var(--redx)':(n===3?'var(--amberx)':'var(--accent)');
-    return '<span style="color:var(--text3)">'+t+' </span><b style="color:'+col+'">'+n+'/5</b>'; };
+  var col=function(n,max){ var r=n/max; return r<=0.4?'var(--redx)':(r<=0.6?'var(--amberx)':'var(--accent)'); };
+  var nota=function(t,n,max){ if(n==null||n==='') return ''; max=max||5;
+    return '<span style="color:var(--text3)">'+t+' </span><b style="color:'+col(+n,max)+'">'+esc(String(n))+'/'+max+'</b>'; };
+  var BIEN=['','Mal','Regular','Bien','Muy bien','Excelente'];
   return l.map(function(s){
+    var r=s.respuestas||{}, partes=[], txt='';
+    if(s.tipo==='mensual'){
+      partes=[nota('recomendaría',r.nps,10), nota('claridad',r.claridad), nota('soporte',r.soporte)].filter(Boolean);
+      txt=r.cambio||'';
+    }else if(r.semana){
+      partes=['<b style="color:'+col(r.semana,5)+'">'+esc(BIEN[r.semana]||'')+' ('+r.semana+'/5)</b>'];
+      if(r.falto&&r.falto.length) partes.push('<span style="color:var(--text3)">faltó: </span>'+esc(r.falto.join(', ')));
+      txt=r.comentario||'';
+    }else{
+      partes=[nota('servicio',s.servicio), nota('claridad',s.claridad)].filter(Boolean);
+      txt=s.mejora||'';
+    }
     return '<span style="display:block;font-size:12.5px;line-height:1.55;padding:8px 10px;border-radius:9px;background:var(--bg3)">'
-      +'<span style="color:var(--text3)">Encuesta · </span>'+nota('servicio',s.servicio)+' · '+nota('claridad',s.claridad)
-      +(s.mejora?'<span style="display:block;color:var(--text);margin-top:3px">«'+esc(s.mejora)+'»</span>':'')+'</span>';
+      +'<span style="color:var(--text3)">'+(s.tipo==='mensual'?'Cierre del mes · ':'Encuesta · ')+'</span>'+partes.join(' · ')
+      +(txt?'<span style="display:block;color:var(--text);margin-top:3px">«'+esc(txt)+'»</span>':'')+'</span>';
   }).join('');
 }
 /* Piezas del Resumen nuevo (Angie, 22/11/2026, diseño 4 del rediseño). */
