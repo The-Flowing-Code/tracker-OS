@@ -33585,8 +33585,12 @@ function _repCargar(c){
   var R=S._repCli[c.id];
   if(R&&(R.cargando||(Date.now()-R.at)<120000)) return;
   S._repCli[c.id]={cargando:true, at:Date.now(), lista:R&&R.lista};
+  /* Las respuestas de la encuesta de cada reporte (migración 067, Angie, 30/11/2026):
+     si falla, los reportes se ven igual, sin respuestas. */
+  var _sat=sbFetch('rpc/satisfaccion_de_cliente',{method:'POST',body:JSON.stringify({p_id:c.id})})
+    .then(function(l){ return Array.isArray(l)?l:[]; }).catch(function(){ return []; });
   sbFetch('rpc/reportes_de_cliente',{method:'POST',body:JSON.stringify({p_id:c.id})})
-    .then(function(l){ S._repCli[c.id]={lista:Array.isArray(l)?l:[], at:Date.now()}; })
+    .then(function(l){ return _sat.then(function(sat){ S._repCli[c.id]={lista:Array.isArray(l)?l:[], sat:sat, at:Date.now()}; }); })
     .catch(function(e){ S._repCli[c.id]={lista:[], error:(e&&e.message)||'error', at:Date.now()}; })
     .then(function(){ var v=document.getElementById('cli-ventana'); if(v && +v.dataset.cli===c.id && v.dataset.tab==='reportes') fichaCliente(c.id,'reportes'); });
 }
@@ -33606,8 +33610,22 @@ function _fichaReportes(c){
         +'<span style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><span style="font-size:12px;color:var(--text3)">'+esc(dia(x.fecha))+(i===0?' · el último':'')+'</span>'
         +(pend?'<span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:rgba(200,255,71,.12);color:var(--accent)">En «Mensajes para mandar hoy»</span>':'')+'</span>'
         +'<span style="font-size:14px;font-weight:600;color:var(--strong);line-height:1.4">'+esc(x.titular||'Reporte de la semana')+'</span>'
+        +_repSatHtml((R.sat||[]).filter(function(s){ return s.fecha===x.fecha; }))
         +'<span style="font-size:12px;color:var(--accent)">Abrir el reporte ↗</span></a>';
     }).join('')+'</div>';
+}
+/* Lo que respondió el cliente en la encuesta de ese reporte: servicio y claridad
+   de 1 a 5, y lo que pidió mejorar. En rojo un 1 o un 2, que es lo que hay que
+   hablar con él. */
+function _repSatHtml(l){
+  if(!l||!l.length) return '';
+  var nota=function(t,n){ var col=n<=2?'var(--redx)':(n===3?'var(--amberx)':'var(--accent)');
+    return '<span style="color:var(--text3)">'+t+' </span><b style="color:'+col+'">'+n+'/5</b>'; };
+  return l.map(function(s){
+    return '<span style="display:block;font-size:12.5px;line-height:1.55;padding:8px 10px;border-radius:9px;background:var(--bg3)">'
+      +'<span style="color:var(--text3)">Encuesta · </span>'+nota('servicio',s.servicio)+' · '+nota('claridad',s.claridad)
+      +(s.mejora?'<span style="display:block;color:var(--text);margin-top:3px">«'+esc(s.mejora)+'»</span>':'')+'</span>';
+  }).join('');
 }
 /* Piezas del Resumen nuevo (Angie, 22/11/2026, diseño 4 del rediseño). */
 function _fichaPliegue(t, html){
