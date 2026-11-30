@@ -300,8 +300,8 @@ function lzOkModal(clientId){
     +'<div style="font-size:11.5px;color:var(--text3);margin-bottom:14px;line-height:1.55">Queda como tarea esperando la aprobación de Angie, y a ella le llega todo ordenado por WhatsApp. Angie revisa a las 10 y a las 17 h: <b style="color:var(--text)">la próxima revisión es '+esc((typeof proximaRevision==='function')?proximaRevision().txt:'en la próxima ronda')+'</b>.</div>'
     +(f.length?('<div style="font-size:11.5px;color:var(--amberx);margin-bottom:12px">En la lista todavía falta: '+esc(f.join(', '))+'.</div>'):'')
     +'<div style="display:flex;flex-direction:column;gap:10px">'
-      +campo('lzok-loom','Loom (obligatorio)','https://www.loom.com/share/…','')
-      +'<div style="font-size:11.5px;color:var(--text2);line-height:1.5">El Loom muestra, en este orden:</div>'
+      +campo('lzok-loom','Loom (opcional)','https://www.loom.com/share/…','')
+      +'<div style="font-size:11.5px;color:var(--text2);line-height:1.5">Revisaste (y el Loom muestra, si lo hay), en este orden:</div>'
       +'<div style="display:flex;flex-direction:column;gap:4px;margin-top:-4px">'
         +LZ_OK_CHECK.map(function(x,i){ return '<label style="font-size:12.5px;color:var(--text);display:flex;gap:8px;align-items:center">'
           +'<input type="checkbox" class="lzok-ck" data-i="'+i+'"> '+(i+1)+'. '+esc(x)+'</label>'; }).join('')
@@ -325,10 +325,11 @@ function lzOkPedir(clientId){
   var v=function(id){ return String((document.getElementById(id)||{}).value||'').trim(); };
   var err=function(t){ var e=document.getElementById('lzok-err'); if(e) e.textContent=t; };
   var loom=v('lzok-loom');
-  if(!/^https?:\/\/(www\.)?loom\.com\//i.test(loom)) return err('Falta el link del Loom (loom.com).');
+  // El Loom es opcional (Angie, 30/11/2026): si se pega, tiene que ser de loom.com.
+  if(loom && !/^https?:\/\/(www\.)?loom\.com\//i.test(loom)) return err('El link del Loom tiene que ser de loom.com (o dejalo vacío).');
   var cks=[].slice.call(document.querySelectorAll('.lzok-ck'));
   var sin=cks.filter(function(x){ return !x.checked; }).map(function(x){ return Number(x.getAttribute('data-i'))+1; });
-  if(sin.length) return err('El Loom tiene que mostrar todo: falta tildar '+sin.join(', ')+'.');
+  if(sin.length) return err('Hay que revisar todo antes de pedir el OK: falta tildar '+sin.join(', ')+'.');
   var ok={loom:loom, campana:v('lzok-campana'), creativos:v('lzok-creativos'), landing:v('lzok-landing'),
           dataset:v('lzok-dataset'), at:new Date().toISOString(), por:(typeof SB!=='undefined'&&SB.email)||''};
   var adj=[['Loom',ok.loom],['Campaña',ok.campana],['Creativos',ok.creativos],['Landing o primer mensaje',ok.landing],['Dataset',ok.dataset]]
@@ -362,7 +363,7 @@ function _lzOkAvisar(c, t){
     if(typeof soyYo==='function' && soyYo(mail)) return true;
     var o=t.lanzOk||{};
     var txt='OK de lanzamiento · '+(c.name||'')+'\n'
-      +'1. Loom: '+o.loom+'\n'
+      +'1. Loom: '+(o.loom||'sin Loom (revisado a mano)')+'\n'
       +(o.campana?('2. Campaña: '+o.campana+'\n'):'')
       +(o.creativos?('3. Creativos: '+o.creativos+'\n'):'')
       +(o.landing?('4. Landing o primer mensaje: '+o.landing+'\n'):'')
