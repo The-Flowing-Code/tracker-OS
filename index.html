@@ -33005,71 +33005,161 @@ async function _linPedirGasto(c){
   }catch(e){ _LIN_GASTO[k]={error:String(e&&e.message||e), at:Date.now()}; }
   try{ var v=document.getElementById('cli-ventana'); if(v && +v.dataset.cli===c.id && (v.dataset.que==='lineas' || (v.dataset.que==='ficha' && v.dataset.tab==='resultados'))) _cliVentanaRefrescar(); }catch(e){}
 }
+/* Líneas en tabla (Angie y Ash, llamada del 01/12/2026, Goltia; diseño 41 del
+   artifact Panel 360 — Rediseño). Tres cosas que no daban:
+   - Las letras no coincidían con el reporte: el reporte (lineas.py) abre una
+     línea «Antes del primer cambio» y la app arrancaba en el primer cambio. Ahora
+     la A es el arranque, igual que en el reporte.
+   - Las agendas salían cortas: solo contaban las etapas cargadas en las reglas,
+     y quien ya había pasado a «Tomando decisión» o «No compró» no sumaba. Ahora
+     se cuentan como en el reporte (armar_datos.py: AGEND, ASIST, NOASIST).
+   - Una tarjeta por línea no se podía leer de corrido: va una tabla, una fila por
+     línea con su total, que se abre semana por semana, y con la llamada en vivo.
+   La columna marcada es la métrica que manda del cliente (maquina.metrica, 062). */
+var _LIN_AGEND=/programad[ao]|asisti[oó]|tomando decisi|compr[oó]|filtro realizado|llamada tenida/i;
+var _LIN_ASIST=/asisti[oó]|tomando decisi|compr[oó]|filtro realizado|llamada tenida|\b(2da|3ra|4ta)\s+llamada programada/i;
+var _LIN_NOASIST=/no asisti|no asisit|no compr/i;
+var _LIN_OFERTA=/llamada propuesta/i;
+function _linOps(c){
+  return ((c.ghl&&c.ghl.opportunities)||[]).filter(function(o){ return o && o.createdAt && !/\btest|prueba/i.test(String(o.contactName||o.name||'')); });
+}
+function _linPaso(o){
+  var st=String(o.pipelineStage||''), tg=(o.tags||[]).map(function(t){ return String(t).toLowerCase(); });
+  var won=o.status==='won';
+  var ag=won || (_LIN_AGEND.test(st) && !_LIN_NOASIST.test(st)) || tg.indexOf('agendó')>=0 || tg.indexOf('agendo')>=0 || tg.indexOf('asistió')>=0
+    || (_LIN_NOASIST.test(st) && !_LIN_OFERTA.test(st) && !/programada/i.test(st));
+  var vivo=won || (_LIN_ASIST.test(st) && !_LIN_NOASIST.test(st)) || tg.indexOf('asistió')>=0 || tg.indexOf('asistio')>=0;
+  return {agenda:!!ag, vivo:!!vivo};
+}
 function _linLineas(c){
   var todos=((c.cambiosDetectados&&c.cambiosDetectados.items)||[])
     .concat(Array.isArray(c.cambiosManuales)?c.cambiosManuales:[])
     .filter(function(x){ return x&&x.fecha; });
   var porDia={};
   todos.forEach(function(x){ var d=_linDia(x.fecha); (porDia[d]=porDia[d]||[]).push(x); });
-  var dias=Object.keys(porDia).sort();
+  var cortes=Object.keys(porDia).sort();
+  // El arranque: el primer día con gasto (si ya está el de Meta) o con un registro.
+  var d0=null, G=_LIN_GASTO[c.id];
+  if(G && G.dias) Object.keys(G.dias).sort().some(function(d){ if(G.dias[d]>0){ d0=d; return true; } return false; });
+  _linOps(c).forEach(function(o){ var d=_linDia(o.createdAt); if(!d0 || d<d0) d0=d; });
+  var inicios=((d0 && (!cortes.length || cortes[0]>d0))?[d0]:[]).concat(cortes);
   var L='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  return dias.map(function(d,i){
-    var it=porDia[d].sort(function(a,b){ return String(a.fecha).localeCompare(String(b.fecha)); });
+  return inicios.map(function(d,i){
+    var it=(porDia[d]||[]).sort(function(a,b){ return String(a.fecha).localeCompare(String(b.fecha)); });
     var letra=i<26?L[i]:(L[Math.floor(i/26)-1]+L[i%26]);
-    return {letra:letra, desde:d, hasta:dias[i+1]||null, items:it};
+    return {letra:letra, desde:d, hasta:inicios[i+1]||null, items:it, base:!porDia[d]};
   });
 }
+// Un tramo cualquiera, de `desde` a `hasta` (sin incluirlo; null = hasta hoy).
 function _linTramo(c, ln){
   var hoy=isoDate(new Date()), fin=ln.hasta||hoy;
   var enT=function(f){ var d=_linDia(f); return d>=ln.desde && (ln.hasta?d<ln.hasta:d<=hoy); };
-  var ops=((c.ghl&&c.ghl.opportunities)||[]).filter(function(o){ return !/\btest|prueba/i.test(String(o.contactName||o.name||'')) && enT(o.createdAt); });
-  var rules=(typeof getGhlRules==='function')?getGhlRules(c):{};
-  var norm=function(x){ return (typeof _n==='function')?_n(x):String(x||'').toLowerCase().trim(); };
-  var ag=(rules.agendas||[]).concat(rules.asistencias||[], rules.llamadaEnVivo||[], rules.presentaciones||[]).map(norm);
-  var agendas=ops.filter(function(o){ return ag.indexOf(norm(o.pipelineStage))>=0 || o.status==='won'; }).length;
+  var ops=_linOps(c).filter(function(o){ return enT(o.createdAt); });
+  var agendas=0, vivo=0;
+  ops.forEach(function(o){ var p=_linPaso(o); if(p.agenda) agendas++; if(p.vivo) vivo++; });
   var G=_LIN_GASTO[c.id], gasto=null;
   if(G && G.dias){ gasto=0; Object.keys(G.dias).forEach(function(d){ if(d>=ln.desde && (ln.hasta?d<ln.hasta:d<=hoy)) gasto+=G.dias[d]; }); }
   var dd=Math.max(1, Math.round((new Date(fin)-new Date(ln.desde))/864e5)+(ln.hasta?0:1));
-  return {dias:dd, gasto:gasto, reg:ops.length, agendas:agendas,
-          cpr:(gasto!=null&&ops.length)?gasto/ops.length:null, cpa:(gasto!=null&&agendas)?gasto/agendas:null};
+  return {dias:dd, gasto:gasto, reg:ops.length, agendas:agendas, vivo:vivo,
+          cpr:(gasto!=null&&ops.length)?gasto/ops.length:null, cpa:(gasto!=null&&agendas)?gasto/agendas:null,
+          cpv:(gasto!=null&&vivo)?gasto/vivo:null};
+}
+// Las semanas de una línea, de lunes a domingo, recortadas a sus bordes.
+function _linSemanas(ln){
+  var hoy=isoDate(new Date()), out=[], d=new Date(ln.desde+'T12:00:00');
+  var fin=ln.hasta?new Date(ln.hasta+'T12:00:00'):new Date(hoy+'T12:00:00');
+  if(!ln.hasta) fin=new Date(fin.getTime()+864e5);
+  while(d<fin){
+    var dom=new Date(d.getTime()+((7-d.getDay())%7)*864e5);
+    var corte=new Date(Math.min(dom.getTime()+864e5, fin.getTime()));
+    out.push({desde:isoDate(d), hasta:isoDate(corte)});
+    d=corte;
+  }
+  return out;
 }
 function _linPlata(n, mon){ if(n==null) return '—'; return (mon||'USD')+' '+(n>=100?Math.round(n).toLocaleString('es-AR'):n.toLocaleString('es-AR',{maximumFractionDigits:2})); }
+function _linNum(n){ return n>=100?Math.round(n).toLocaleString('es-AR'):n.toLocaleString('es-AR',{maximumFractionDigits:2}); }
+function _linDM(d){ return d?(d.slice(8,10)+'/'+d.slice(5,7)):''; }
+function _linPeriodo(desde, hasta){
+  var ult=hasta?isoDate(new Date(new Date(hasta+'T12:00:00').getTime()-864e5)):null;
+  if(!hasta) return _linDM(desde)+' al '+_linDM(isoDate(new Date()))+' · en curso';
+  return ult===desde?_linDM(desde):(_linDM(desde)+' al '+_linDM(ult));
+}
+// El costo de una celda: «más de X» cuando no hubo ninguna (lo gastado es el piso).
+function _linCosto(g, n){
+  if(g==null) return {v:'—', nada:true};
+  if(!n) return {v:g>0?('más de '+_linNum(g)):'—', nada:true};
+  return {v:_linNum(g/n), nada:false};
+}
+function _linTexto(x){
+  var t=String(x.texto||'Cambio').slice(0,160);
+  // GHL avisa que se editó un embudo o una automatización, pero no qué.
+  if(x.fuente==='ghl' && /^Se editó /.test(t)) t+=' (GHL no dice qué)';
+  if(x.lado==='cliente') t+=' · lo hizo el cliente';
+  return t;
+}
+function _linToggle(cid, letra){
+  S._linAb=S._linAb||{}; var k=cid+':'+letra; S._linAb[k]=!S._linAb[k];
+  try{ var v=document.getElementById('cli-ventana'); if(v) _cliVentanaRefrescar(); }catch(e){}
+}
 function lineasHtml(c){
   if(c.metaToken && c.metaAccountId) _linPedirGasto(c);
   var G=_LIN_GASTO[c.id], mon=c.metaCurrency||'USD';
-  var lineas=_linLineas(c).reverse().slice(0,12);
-  if(!lineas.length) return '<div style="font-size:13px;color:var(--text3);padding:20px 0">Todavía no hay cambios registrados en la cuenta de este cliente. Aparecen solos cuando la rutina de campañas detecta uno en Meta o GHL, o se cargan con «Registrar cambio».</div>';
+  var lineas=_linLineas(c);
+  if(!lineas.length) return '<div style="font-size:13px;color:var(--text3);padding:20px 0">Todavía no hay registros ni cambios en la cuenta de este cliente. Los cambios aparecen solos cuando la rutina de campañas detecta uno en Meta o GHL, o se cargan con «Registrar cambio».</div>';
   var avisoGasto=!c.metaToken||!c.metaAccountId?'Sin Meta conectado: no hay gasto para calcular costos.'
     :(G&&G.error)?('No pude traer el gasto de Meta: '+esc(G.error)):(G&&G.pidiendo&&!G.dias)?'Trayendo el gasto de Meta…':'';
-  var flecha=function(a,b,menosEsMejor){ if(a==null||b==null||!b) return ''; var r=a/b; if(Math.abs(r-1)<0.1) return '';
-    var bien=menosEsMejor?r<1:r>1; return ' <span style="font-size:11px;color:'+(bien?'var(--accent)':'var(--redx)')+'">'+(r>1?'↑':'↓')+Math.round(Math.abs(r-1)*100)+'%</span>'; };
+  // La columna que manda: la del escalón de la métrica del cliente.
+  var esc0=((c.metrica||{}).escalon)||'agenda';
+  var M=esc0==='en_vivo'||esc0==='venta'?2:(esc0==='agenda'?1:0);
+  var CN=['Por registro','Por agenda','Por llamada en vivo'], UN=['registros','agendas','llamadas en vivo'];
   var tramos=lineas.map(function(ln){ return _linTramo(c, ln); });
-  var ult=lineas[0], tu=tramos[0];
-  var celda=function(t,v,extra){ return '<div style="min-width:90px"><div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.07em">'+t+'</div><div style="font-size:15px;font-weight:600;color:var(--strong);font-variant-numeric:tabular-nums">'+v+(extra||'')+'</div></div>'; };
-  var cab='<div style="border:1px solid rgba(200,255,71,.35);background:rgba(200,255,71,.05);border-radius:var(--radius-lg);padding:14px 16px;margin-bottom:16px">'
-    +'<div style="font-size:12px;color:var(--text2);margin-bottom:10px">Desde el último cambio · <b style="color:var(--accent)">Línea '+ult.letra+'</b>, '+esc(ult.desde.split('-').reverse().join('/'))+' · hace '+tu.dias+' día'+(tu.dias===1?'':'s')+'</div>'
-    +'<div style="display:flex;gap:18px;flex-wrap:wrap">'+celda('Gasto',_linPlata(tu.gasto,mon))+celda('Registros',tu.reg)+celda('Costo por registro',_linPlata(tu.cpr,mon))+celda('Agendas',tu.agendas)+celda('Costo por agenda',_linPlata(tu.cpa,mon))+'</div>'
-    +(avisoGasto?('<div style="font-size:11.5px;color:var(--amberx);margin-top:8px">'+avisoGasto+'</div>'):'')+'</div>';
+  var casos=function(t){ return [t.reg,t.agendas,t.vivo][M]; };
+  // La mejor línea: solo las que tienen 3 casos o más de la métrica que manda.
+  var mejor=null;
+  tramos.forEach(function(t,i){ var n=casos(t); if(t.gasto!=null && n>=3 && (!mejor || t.gasto/n<mejor.v)) mejor={i:i, v:t.gasto/n}; });
+  var ult=lineas[lineas.length-1], tu=tramos[tramos.length-1];
+  var gasto30=null;
+  if(G && G.dias){ var h30=isoDate(new Date(Date.now()-30*864e5)); gasto30=0; Object.keys(G.dias).forEach(function(d){ if(d>=h30) gasto30+=G.dias[d]; }); }
+  var kpi=function(t,v,sub,primero){ return '<div style="flex:1;min-width:150px;display:flex;flex-direction:column;gap:5px;padding:2px 20px;'+(primero?'':'border-left:1px solid var(--border);')+'">'
+    +'<span style="font-size:11.5px;color:var(--text3)">'+t+'</span><span style="font-size:19px;font-weight:600;color:var(--strong);letter-spacing:-.02em;line-height:1.15">'+v+'</span>'
+    +'<span style="font-size:12px;line-height:1.45;color:var(--text3)">'+sub+'</span></div>'; };
+  var nAhora=casos(tu), cAhora=[tu.cpr,tu.cpa,tu.cpv][M];
+  var cab='<div style="display:flex;flex-wrap:wrap;row-gap:14px;padding:14px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin:0 0 14px -20px">'
+    +kpi('Mejor línea con 3 casos o más', mejor?('Línea '+lineas[mejor.i].letra+' · '+esc(_linPlata(mejor.v,mon))):'—', mejor?(CN[M].toLowerCase()+' · con menos de 3 no cuenta'):'ninguna llega a 3 casos todavía', true)
+    +kpi('Ahora', 'Línea '+ult.letra+' · '+(cAhora!=null?esc(_linPlata(cAhora,mon)):(nAhora?'—':('sin '+UN[M]))), 'hace '+tu.dias+' día'+(tu.dias===1?'':'s')+(ult.items.length?(' · '+esc(_linTexto(ult.items[0]).slice(0,70))):''))
+    +kpi('Inversión de los últimos 30 días', gasto30!=null?esc(_linPlata(gasto30,mon)):'—', 'gasto de Meta')
+    +kpi('Con eso alcanza para', (mejor&&gasto30!=null)?('≈ '+(gasto30/mejor.v).toLocaleString('es-AR',{maximumFractionDigits:1})+' '+UN[M]):'—', 'por mes, si se repite el mejor costo · ¿le sirve al cliente?')
+    +'</div>';
+  var th=function(t,al){ return '<th scope="col" style="padding:9px 10px;text-align:'+(al||'right')+';font-size:11.5px;font-weight:500;color:var(--text3);white-space:nowrap">'+t+'</th>'; };
+  var thC=CN.map(function(t,k){ return '<th scope="col" style="padding:9px 10px;text-align:right;font-size:11.5px;white-space:nowrap;'+(k===M?'font-weight:600;color:var(--strong);background:rgba(255,255,255,.04)':'font-weight:500;color:var(--text3)')+'">'+t+(k===M?' · manda':'')+'</th>'; }).join('');
+  var td=function(v,st){ return '<td style="padding:9px 10px;text-align:right;vertical-align:top;font-variant-numeric:tabular-nums;white-space:nowrap;'+(st||'')+'">'+v+'</td>'; };
+  var costos=function(t,neg){ return [_linCosto(t.gasto,t.reg),_linCosto(t.gasto,t.agendas),_linCosto(t.gasto,t.vivo)].map(function(x,k){
+    return td(esc(x.v), (x.nada?'color:var(--text3);':'')+(k===M?'background:rgba(255,255,255,.04);'+(x.nada?'':'color:var(--strong);'):'')+(neg&&!x.nada?'font-weight:600;':'')); }).join(''); };
   var filas=lineas.map(function(ln,i){
-    var t=tramos[i], prev=tramos[i+1]||null;
-    var quien=function(x){ return x.lado==='cliente'?' <span style="color:var(--amberx)">· lo hizo el cliente</span>':(x.lado==='equipo'?' <span style="color:var(--text3)">· equipo</span>':''); };
-    return '<div style="display:grid;grid-template-columns:54px minmax(0,1fr);gap:14px;padding:14px 0;border-top:1px solid var(--border)">'
-      +'<div><div style="font-size:22px;font-weight:700;color:var(--accent);line-height:1">'+ln.letra+'</div><div style="font-size:11px;color:var(--text3);margin-top:4px">'+esc(ln.desde.slice(8,10)+'/'+ln.desde.slice(5,7))+'</div></div>'
-      +'<div style="min-width:0">'
-        +'<ul style="margin:0 0 10px;padding-left:16px;display:flex;flex-direction:column;gap:3px">'+ln.items.map(function(x){ return '<li style="font-size:12.5px;color:var(--text2);line-height:1.45">'+esc(String(x.texto||'Cambio').slice(0,160))+quien(x)+'</li>'; }).join('')+'</ul>'
-        +'<div style="display:flex;gap:18px;flex-wrap:wrap">'
-          +celda(ln.hasta?(t.dias+' días'):('hace '+t.dias+' d'), ln.hasta?('hasta '+ln.hasta.slice(8,10)+'/'+ln.hasta.slice(5,7)):'en curso')
-          +celda('Gasto',_linPlata(t.gasto,mon))
-          +celda('Registros',t.reg)
-          +celda('Costo por registro',_linPlata(t.cpr,mon), prev?flecha(t.cpr,prev.cpr,true):'')
-          +celda('Agendas',t.agendas)
-          +celda('Costo por agenda',_linPlata(t.cpa,mon), prev?flecha(t.cpa,prev.cpa,true):'')
-        +'</div>'
-      +'</div></div>';
+    var t=tramos[i], sem=_linSemanas(ln), multi=sem.length>1, ab=!!(S._linAb&&S._linAb[c.id+':'+ln.letra]);
+    var cambio=ln.base?'Antes del primer cambio':ln.items.map(function(x){ return esc(_linTexto(x)); }).join('<br>');
+    var fila='<tr style="border-top:1px solid var(--border)">'
+      +'<td style="padding:0 0 0 10px;vertical-align:top;width:52px"><button type="button" '+(multi?('onclick="_linToggle('+c.id+',\''+ln.letra+'\')" aria-expanded="'+ab+'"'):'disabled')+' style="display:flex;align-items:center;gap:5px;padding:9px 0;background:transparent;border:0;font:inherit;font-size:13.5px;font-weight:700;color:var(--accent);cursor:'+(multi?'pointer':'default')+'"><span style="width:10px;color:var(--text3)">'+(multi?(ab?'▾':'▸'):'')+'</span>'+ln.letra+'</button></td>'
+      +'<td style="padding:9px 10px;vertical-align:top;white-space:nowrap;color:var(--text2);font-variant-numeric:tabular-nums">'+(multi&&ab?'Total · ':'')+esc(_linPeriodo(ln.desde, ln.hasta))+'</td>'
+      +td(esc(t.gasto!=null?_linNum(t.gasto):'—'),'font-weight:600')+td(t.reg,'font-weight:600')+td(t.agendas,'font-weight:600')+td(t.vivo,'font-weight:600')+costos(t,true)
+      +'<td style="padding:9px 10px;vertical-align:top;font-size:12.5px;line-height:1.45;color:var(--text2);min-width:260px">'+cambio+'</td></tr>';
+    if(multi && ab) sem.forEach(function(s){
+      var w=_linTramo(c, s);
+      fila+='<tr style="border-top:1px solid var(--border);color:var(--text2);font-size:12.5px"><td></td>'
+        +'<td style="padding:8px 10px;white-space:nowrap;font-variant-numeric:tabular-nums">'+esc(_linPeriodo(s.desde, s.hasta===isoDate(new Date(Date.now()+864e5))?null:s.hasta))+'</td>'
+        +td(esc(w.gasto!=null?_linNum(w.gasto):'—'))+td(w.reg)+td(w.agendas)+td(w.vivo)+costos(w,false)+'<td></td></tr>';
+    });
+    return fila;
   }).join('');
-  return cab+'<div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:2px">Cada cambio y cómo rindió hasta el siguiente</div>'+filas
-    +'<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px">'
-      +'<span style="font-size:11px;color:var(--text3)">Registros y agendas: los que entraron en cada tramo, por GHL. La flecha compara con la línea anterior.</span>'
+  return cab
+    +(avisoGasto?('<div style="font-size:12px;color:var(--amberx);margin:-4px 0 10px">'+avisoGasto+'</div>'):'')
+    +'<div style="font-size:12.5px;color:var(--text3);margin-bottom:8px">Cada línea va de un cambio al siguiente; las de varias semanas se abren. Gasto en '+esc(mon)+'.</div>'
+    +'<div style="border:1px solid var(--border);border-radius:var(--radius-lg);overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px;color:var(--strong)">'
+    +'<thead><tr>'+th('Línea','left')+th('Período','left')+th('Gasto')+th('Reg.')+th('Agendas')+th('En vivo')+thC+th('Cambio que se hizo','left')+'</tr></thead>'
+    +'<tbody>'+filas+'</tbody></table></div>'
+    +'<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px">'
+      +'<span style="font-size:11.5px;color:var(--text3)">Registros, agendas y en vivo: los que entraron en cada tramo y hasta dónde llegaron, contados como en el reporte. «más de» = no hubo ninguna, así que el costo es por lo menos todo lo gastado. Si el pipeline no está al día, las agendas quedan cortas.</span>'
       +'<button class="btn btn-sm" onclick="cambioRegistrarModal('+c.id+')">Registrar cambio</button></div>';
 }
 function lineasCliente(id){ fichaCliente(id,'lineas'); }
