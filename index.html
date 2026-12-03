@@ -9887,7 +9887,21 @@ function _yaLanzo(c){
   // `sinFecha` es "hay campanas prendidas pero se sincronizaron antes de que
   // se pidiera la fecha". Lanzo igual; lo que no sabemos es cuando.
   if(cmp && cmp.sinFecha) return {dias:null, cuantas:cmp.cuantas};
-  return (cmp && cmp.cuantas>0) ? {dias:cmp.dias, cuantas:cmp.cuantas} : null;
+  if(cmp && cmp.cuantas>0) return {dias:cmp.dias, cuantas:cmp.cuantas};
+  /* Lanzar es haber salido al aire, no tener algo prendido hoy (Angie y Ash,
+     01/12/2026: Goltia gasta desde el 25/09 y la ficha decía «Sin lanzar» y
+     «0 días con campañas» porque su campaña se pausó el 27/11; además caía en
+     «Por lanzar» y en la prioridad de lanzamiento vencido). Una campaña nuestra
+     (las incluidas) que ya gastó y arrancó en el pasado alcanza: los días
+     cuentan desde la más vieja y `cuantas` sigue siendo las prendidas hoy, 0. */
+  var al=(typeof getActiveLine==='function')?getActiveLine((c&&c.conversionLines)||[]):null;
+  var fuera=(al&&al.excludedCampaigns)||[], hoy=Date.now(), desde=null;
+  ((al&&al.metaCampaigns)||[]).forEach(function(cp){
+    if(fuera.indexOf(cp.id)!==-1 || !(Number(cp.spend)>0)) return;
+    var ms=new Date(cp.startTime||cp.createdTime||'').getTime();
+    if(!isNaN(ms) && ms<=hoy && (desde===null||ms<desde)) desde=ms;
+  });
+  return desde===null ? null : {dias:Math.max(0, Math.floor((hoy-desde)/86400000)), cuantas:0, pausado:true};
 }
 
 // ---- Alta automatica al pasar a onboarding -------------------------------
@@ -33879,12 +33893,12 @@ function _fichaKpis(c){
     var yl=null; try{ yl=(typeof _yaLanzo==='function')?_yaLanzo(c):null; }catch(e){}
     var lc=null; try{ lc=(!yl&&typeof _lanzaCuenta==='function')?_lanzaCuenta(c):null; }catch(e){}
     var lanz, lanzSub='', lanzCol='';
-    if(yl&&yl.dias!=null){ lanz=fd(new Date(Date.now()-yl.dias*864e5)); lanzSub='Primera campaña nuestra prendida'; }
+    if(yl&&yl.dias!=null){ lanz=fd(new Date(Date.now()-yl.dias*864e5)); lanzSub=yl.pausado?'Primera campaña nuestra · hoy ninguna prendida':'Primera campaña nuestra prendida'; }
     else if(yl){ lanz='Lanzado'; lanzSub='Falta sincronizar la fecha de Meta'; }
     else if(lc){ lanz='Sin lanzar'; lanzCol='var(--amberx)'; lanzSub=lc.faltan>=0?('Lanza en '+lc.faltan+' d · el '+fd(lc.fin)):('Debía lanzar el '+fd(lc.fin)+' · '+(-lc.faltan)+' d tarde'); if(lc.faltan<0) lanzCol='var(--redx)'; }
     else { lanz='Sin lanzar'; lanzCol='var(--text3)'; }
     var camp=yl?(yl.dias!=null?yl.dias:'—'):0;
-    var campSub=yl?((yl.cuantas||0)+' campaña'+(yl.cuantas===1?'':'s')+' prendida'+(yl.cuantas===1?'':'s')):'Ninguna campaña nuestra prendida';
+    var campSub=yl?(yl.pausado?'Desde el lanzamiento · hoy ninguna prendida':((yl.cuantas||0)+' campaña'+(yl.cuantas===1?'':'s')+' prendida'+(yl.cuantas===1?'':'s'))):'Ninguna campaña nuestra prendida';
     var baja=c.bajaAt?_fecha(c.bajaAt):null;
     var est=baja?'De baja':(c.archived?'Archivado':'Activo');
     var estCol=baja||c.archived?'var(--redx)':'var(--accent)';
@@ -33892,7 +33906,7 @@ function _fichaKpis(c){
     return '<div class="fk" style="margin-top:10px">'
       +k('Fecha de ingreso', alta?fd(alta):'—', alta?'':'var(--text3)', alta?(ai.fuente==='app'?'Estimada: cargala en la ficha':('Hace '+dAlta+' días')):'Sin cargar')
       +k('Lanzamiento', lanz, lanzCol, lanzSub)
-      +k('Días con campañas activas', camp, yl?'':'var(--text3)', campSub)
+      +k(yl&&yl.pausado?'Días desde el lanzamiento':'Días con campañas activas', camp, yl?'':'var(--text3)', campSub)
       +k('Cliente', est, estCol, estSub)
     +'</div>';
   })();
