@@ -3324,6 +3324,7 @@ table,.vh-cost,.metric-value,.vh-costs,.metrics-row{font-variant-numeric:tabular
 <script src="js/lista-lanzamientos.js?v=DEV"></script>
 <script src="js/tareas.js?v=DEV"></script>
 <script src="js/tiempo-equipo.js?v=DEV"></script>
+<script src="js/resultados.js?v=DEV"></script>
 <script>
 const LS_KEY = 'evold-v1';
 
@@ -33615,7 +33616,8 @@ function _fichaResultados(c){
   var v=(S._fichaRes==='lineas')?'lineas':'embudo';
   var b=function(k, t){ return '<button type="button" class="'+(v===k?'on':'')+'" onclick="S._fichaRes=\''+k+'\';fichaCliente('+c.id+',\'resultados\')">'+t+'</button>'; };
   var nl=(typeof _linLineas==='function')?_linLineas(c).length:0;
-  return '<div class="fe-seg" role="group" aria-label="Vista" style="margin-bottom:16px">'+b('embudo','Embudo')+b('lineas','Líneas'+(nl?' · '+nl:''))+'</div>'
+  return ((typeof resBotonHtml==='function')?resBotonHtml(c):'')
+    +'<div class="fe-seg" role="group" aria-label="Vista" style="margin-bottom:16px">'+b('embudo','Embudo')+b('lineas','Líneas'+(nl?' · '+nl:''))+'</div>'
     +(v==='lineas'?lineasHtml(c):_fichaEmbudo(c));
 }
 /* Conversaciones: un hilo por fecha con lo que la app tiene del cliente. Las
@@ -73513,26 +73515,6 @@ function mensualMatrizHtml(ops, rules, money, c){
           +'</tr>';
       }).join('')
     +'</tbody></table></div>'
-    +'<div class="mm-foot">Cada oportunidad cae en el mes en que entro, no en el mes en que avanzo: la columna de un mes son los cierres de los leads de ese mes. '
-    +'El mes en curso va sombreado porque todavia esta sumando. Respeta el segmento elegido arriba, pero no el filtro de periodo. '
-    // El ROAS de aca no es el de Meta y conviene decirlo: el de Meta divide lo
-    // que entro ese mes por lo que se gasto ese mes, y mezcla cohortes. Este
-    // sigue a los leads del mes, que es lo que permite comparar meses entre si.
-    +'El ROAS divide lo que terminaron facturando los leads que entraron ese mes por lo que se '
-    +'gasto ese mes, asi que no da igual que el de Meta: un lead que entro en mayo y cerro en '
-    +(_fxB?('<b>La inversion y todo lo que sale de ella</b> —ROAS, CAC y los costos por '
-            +'paso— estan convertidos a USD a '+_fxB.toLocaleString('es-AR')+' '
-            +esc(c.metaCurrency||'')+' por dolar'
-            +(getFx(c).label?(' ('+esc(getFx(c).label)+')'):'')
-            +'. La facturacion, el pipeline y el ticket vienen de GHL en la moneda del '
-            +'contrato y no se tocan. '):'')
-    +'julio suma en mayo. La inversion sale de las semanas de Meta, repartidas por dia cuando '
-    +'la semana cae en dos meses. El <b>CAC</b> es esa misma inversion dividida por los cierres '
-    +'del mes: lo que costo traer cada cliente. Los <b>costos por etapa</b> son esa misma '
-    +'inversion dividida por cuantos llegaron a cada paso, igual que las barras de arriba. '
-    +'Un mes sin nadie en una etapa va en guion, porque cero no salen cero pesos. '
-    +'La columna <b>Total</b> suma los meses a la vista y recalcula las tasas sobre esa suma (no promedia porcentajes). La flecha compara los meses cerrados a la vista contra la misma cantidad de meses justo antes: verde si mejoro, rojo si empeoro; en las tasas, la diferencia va en puntos. '
-    +'Lo marcado en verde es la <b>mejor marca</b> de la fila entre los meses a la vista. Se marca solo donde mejor no es discutible -tasas y costos-, no en los volumenes: el mes con mas leads suele ser el mes que mas se gasto. El mes en curso no compite, que va por la mitad. '+'</div>'
     +'</div>';
 }
 
