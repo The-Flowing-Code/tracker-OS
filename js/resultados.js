@@ -341,9 +341,12 @@ function _resColsHtml(c, M, P, pM, pP){
 function _resSemanasHtml(c, todas, atrib, f, R){
   var hoy=isoDate(new Date()), ini=_resLunes(R.desde < _resSuma(hoy,-55)?R.desde:_resSuma(hoy,-55));
   var sem=[]; for(var d=ini; d<=hoy; d=_resSuma(d,7)) sem.push({desde:d, hasta:_resSuma(d,6)});
+  // Con un conjunto o un anuncio elegido y un CRM que no dice el anuncio, el
+  // gráfico pasa a los leads de Meta: si no, quedaba vacío.
+  var kT=_resCorte(c, todas, atrib, f, ini, hoy), ciego=!!(f.set||f.ad) && !kT.ops.length && kT.sinAd>0;
   sem.forEach(function(s){
-    var k=_resCorte(c, todas, atrib, f, s.desde, s.hasta), P=_resPasos(c, k.ops);
-    s.gasto=_resMetaTot(c, k.rows).spend; s.reg=P.reg; s.ag=P.agenda;
+    var k=_resCorte(c, todas, atrib, f, s.desde, s.hasta), P=_resPasos(c, k.ops), MT=_resMetaTot(c, k.rows);
+    s.gasto=MT.spend; s.reg=ciego?MT.leads:P.reg; s.ag=ciego?MT.leads:P.agenda;
     s.cpr=s.reg?s.gasto/s.reg:null; s.en=s.hasta>=R.desde && s.desde<=R.hasta;
   });
   var W=1000, x0=170, ancho=(W-x0-20)/sem.length, cx=function(i){ return x0+ancho*(i+0.5); };
@@ -355,8 +358,10 @@ function _resSemanasHtml(c, todas, atrib, f, R){
   pts.forEach(function(p){ if(!p){ abierto=false; return; } path+=(abierto?'L':'M')+p[0]+' '+p[1]; abierto=true; });
   var mon=_resMon(c), svg='<svg viewBox="0 0 '+W+' 330" class="rs-svg" role="img" aria-label="Costo por registro y agendas por semana">';
   sem.forEach(function(s, i){ if(s.en) svg+='<rect x="'+(x0+ancho*i)+'" y="20" width="'+ancho+'" height="285" class="rs-sem-en"/>'; });
-  svg+='<text x="0" y="95" class="rs-lab">Costo por registro</text><text x="0" y="112" class="rs-lab2">Meta ÷ registros del CRM, '+mon+'</text>'
-    +'<text x="0" y="245" class="rs-lab">Agendas</text><text x="0" y="262" class="rs-lab2">de los que entraron esa semana</text>'
+  svg+=(ciego?'<text x="0" y="95" class="rs-lab">Costo por lead</text><text x="0" y="112" class="rs-lab2">en Meta, '+mon+'</text>'
+      +'<text x="0" y="245" class="rs-lab">Leads en Meta</text><text x="0" y="262" class="rs-lab2">el CRM no dice el anuncio</text>'
+    :'<text x="0" y="95" class="rs-lab">Costo por registro</text><text x="0" y="112" class="rs-lab2">Meta ÷ registros del CRM, '+mon+'</text>'
+      +'<text x="0" y="245" class="rs-lab">Agendas</text><text x="0" y="262" class="rs-lab2">de los que entraron esa semana</text>')
     +'<line x1="'+x0+'" x2="'+(W-20)+'" y1="180" y2="180" class="rs-eje"/>';
   // Los cambios: el corte de cada línea que cae en el gráfico.
   var cambios=[];
@@ -377,7 +382,7 @@ function _resSemanasHtml(c, todas, atrib, f, R){
     svg+='<rect x="'+(cx(i)-18)+'" y="'+(280-h)+'" width="36" height="'+Math.max(h,2)+'" rx="3" class="rs-bar"/>'
       +'<text x="'+cx(i)+'" y="'+(272-h)+'" class="rs-ptt">'+s.ag+'</text>'
       +'<text x="'+cx(i)+'" y="322" class="rs-lab2" text-anchor="middle">'+_resDM(s.desde)+'</text>'
-      +'<title>Semana del '+_resDM(s.desde)+': '+esc(_resPlata(c, s.gasto))+' de inversión, '+s.reg+' registros, '+s.ag+' agendas</title>';
+      +'<title>Semana del '+_resDM(s.desde)+': '+esc(_resPlata(c, s.gasto))+' de inversión, '+(ciego?s.reg+' leads en Meta':s.reg+' registros, '+s.ag+' agendas')+'</title>';
   });
   svg+='</svg>';
   return '<div class="rs-h"><span>Semana a semana · sombreadas las del período</span><span class="rs-tenue">Pasá el mouse por una semana</span></div>'
