@@ -312,14 +312,47 @@ function tuKpisHtml(){
   var alta=prio.filter(function(p){ return p.pr==='alta'; }).length;
   var sats=act.map(_tuSatDe).filter(Boolean), si=sats.filter(function(s){ return s.n>=4; }).length;
   var gar=act.filter(function(c){ return c.garantia; }).length;
-  var k=function(l,v,s,on){ return '<div class="tu2-k'+(on?' on':'')+'"><span class="l">'+l+'</span><b>'+v+'</b><span class="s">'+s+'</span></div>'; };
+  // Cada número se toca y muestra sus clientes (Angie, 04/12/2026: «que dependiendo
+  // a qué métrica le doy click me muestre esos clientes, ej. satisfechos los que
+  // votaron, los que están en verde o en rojo»). Tocarlo otra vez lo cierra.
+  var sel=S.tuKpi||'';
+  var k=function(id,l,v,s,on){ return '<button type="button" class="tu2-k tu2-kb'+(on?' on':'')+(sel===id?' sel':'')+'" aria-pressed="'+(sel===id)+'" onclick="tuKpi(\''+id+'\')"><span class="l">'+l+'</span><b>'+v+'</b><span class="s">'+s+'</span></button>'; };
+  var datos={act:act, bajas:bajas, prio:act.map(function(c, i){ return {c:c, p:prio[i]}; }).filter(function(x){ return x.p.pr==='alta'; }),
+    sats:act.map(function(c){ return {c:c, s:_tuSatDe(c)}; }).filter(function(x){ return x.s; }), gar:act.filter(function(c){ return c.garantia; })};
   return '<div class="tu2-ks">'
-    +k('Activos', act.length, bajas.length?('−'+bajas.length+' en 30 días'):'sin bajas en 30 días')
-    +k('Bajas · 30 días', bajas.length, bajas.length?bajas.map(function(c){ return esc(c.name||''); }).slice(0,3).join(', '):'ninguna')
-    +k('Satisfechos', sats.length?si:'—', sats.length?((sats.length-si)+' no · de '+sats.length+' respuestas'):'todavía sin respuestas')
-    +k('En prioridad', alta, 'alta hoy', alta>0)
-    +k('Garantía', gar, gar?'clientes con garantía':'ninguno marcado')
-  +'</div>';
+    +k('act','Activos', act.length, bajas.length?('−'+bajas.length+' en 30 días'):'sin bajas en 30 días')
+    +k('bajas','Bajas · 30 días', bajas.length, bajas.length?bajas.map(function(c){ return esc(c.name||''); }).slice(0,3).join(', '):'ninguna')
+    +k('sat','Satisfechos', sats.length?si:'—', sats.length?((sats.length-si)+' no · de '+sats.length+' respuestas'):'todavía sin respuestas')
+    +k('prio','En prioridad', alta, 'alta hoy', alta>0)
+    +k('gar','Garantía', gar, gar?'clientes con garantía':'ninguno marcado')
+  +'</div>'+(sel?_tuKpiPanel(sel, datos):'');
+}
+function tuKpi(id){ S.tuKpi=(S.tuKpi===id)?'':id; if(typeof showTickets==='function') showTickets(); }
+// La lista de los clientes de un número, con un punto verde, naranja o rojo y el porqué.
+function _tuKpiPanel(id, D){
+  var fecha=function(f){ if(!f) return ''; var d=new Date(f); return isNaN(d)?String(f):(('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)); };
+  var etapa=function(c){ var et=(typeof csmEtapaActual==='function')?csmEtapaActual(c):null; return et?et.n:''; };
+  var fila=function(c, color, por, der){
+    return '<button type="button" class="tu2-kf" onclick="fichaCliente('+c.id+')"><span class="tu2-kd" style="background:'+color+'"></span>'
+      +'<span class="tu2-kn"><b>'+esc(c.name||'')+'</b><small>'+esc(por||'')+'</small></span><span class="tu2-kr">'+esc(der||'')+'</span></button>'; };
+  var V='var(--accent)', R='var(--redx)', A='var(--amberx)', G='var(--text3)';
+  var tit='', nota='', filas=[];
+  if(id==='act'){ tit='Activos'; nota='Los clientes activos, por etapa.';
+    filas=D.act.slice().sort(function(a,b){ return String(etapa(a)).localeCompare(String(etapa(b))) || String(a.name).localeCompare(String(b.name)); })
+      .map(function(c){ var s=_tuSatDe(c); return fila(c, s?(s.n>=4?V:R):G, etapa(c), s?('nota '+s.n):''); }); }
+  if(id==='bajas'){ tit='Bajas de los últimos 30 días'; nota='Con el motivo que se cargó al darlos de baja.';
+    filas=D.bajas.map(function(c){ return fila(c, R, c.bajaMotivo||'sin motivo cargado', 'baja '+fecha(c.bajaAt)); }); }
+  if(id==='sat'){ tit='Satisfechos'; nota='Los que respondieron la encuesta del reporte: en verde los satisfechos (4 o 5), en rojo los que no (3 o menos). Cuenta la última respuesta de cada uno.';
+    filas=D.sats.slice().sort(function(a,b){ return a.s.n-b.s.n; }).map(function(x){
+      return fila(x.c, x.s.n>=4?V:R, x.s.n>=4?'satisfecho':'no satisfecho', 'nota '+x.s.n+(x.s.fecha?' · '+fecha(x.s.fecha):'')); }); }
+  if(id==='prio'){ tit='En prioridad alta hoy'; nota='Por qué cada uno está en prioridad alta.';
+    filas=D.prio.map(function(x){ return fila(x.c, R, x.p.por||'', etapa(x.c)); }); }
+  if(id==='gar'){ tit='Clientes con garantía'; nota='Los que tienen la casilla de garantía marcada en su ficha.';
+    filas=D.gar.map(function(c){ var s=_tuSatDe(c); return fila(c, A, etapa(c), s?('nota '+s.n):''); }); }
+  return '<div class="tu2-kp"><div class="tu2-kph"><span><b>'+tit+'</b> · '+filas.length+'</span>'
+    +'<button type="button" onclick="tuKpi(\''+id+'\')" aria-label="Cerrar">✕</button></div>'
+    +'<div class="tu2-kpn">'+nota+'</div>'
+    +(filas.length?'<div class="tu2-kl">'+filas.join('')+'</div>':'<div class="tu2-kpn" style="padding:10px 0">No hay clientes acá.</div>')+'</div>';
 }
 
 /* ── 36 · Pipeline › Lista: clientes por prioridad, con su panel ────────────── */

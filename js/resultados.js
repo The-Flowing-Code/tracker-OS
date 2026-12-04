@@ -68,7 +68,7 @@ function resFiltro(k, v){
 // Una fila del desglose filtra toda la página por ella.
 function resElegir(camp, set, ad){
   var r=S._res; if(!r) return;
-  r.camp=camp||''; r.set=set||''; r.ad=ad||'';
+  r.camp=camp||''; r.set=set||''; r.ad=ad||''; r.leadF=null;
   resPintar();
   var el=document.getElementById('res-pagina'); if(el) el.scrollTop=0;
 }
@@ -527,7 +527,18 @@ function _resCss(){
     +'.rs-nom{color:var(--strong);font-weight:600}.rs-ts .rs-nom,.rs-ta .rs-nom{font-weight:500}'
     +'.rs-ad{display:flex;gap:10px;align-items:center}.rs-ad img,.rs-thv{width:34px;height:34px;border-radius:6px;object-fit:cover;flex:0 0 34px;background:var(--bg3)}'
     +'.rs-roas{color:var(--accent);font-weight:700}'
-    +'.rs-fper{position:relative;flex:1.3}'
+    +'.rs-fper{position:relative;flex:0 1 380px}'
+    +'.rs-viendo{display:flex;flex-direction:column;gap:6px;flex:1 1 420px;min-width:0}.rs-vlab{font-size:11.5px;color:var(--text3)}'
+    +'.rs-chipsf{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:36px}'
+    +'.rs-chipf{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 6px 0 12px;background:rgba(200,255,71,.1);border:1px solid rgba(200,255,71,.45);border-radius:99px;font-size:13px;color:var(--strong)}'
+    +'.rs-chipf b{font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--accent)}'
+    +'.rs-chipf button{display:grid;place-items:center;width:22px;height:22px;padding:0;background:transparent;border:0;border-radius:50%;color:var(--text2);cursor:pointer;font-size:12px}'
+    +'.rs-chipf .rs-chipver{width:auto;padding:0 6px;border-radius:6px;text-decoration:underline;font-size:12px}'
+    +'.rs-chipf.rs-nada{background:transparent;border:1px dashed var(--border);color:var(--text2);padding:0 12px}'
+    +'.rs-todo{height:32px;padding:0 8px;background:transparent;border:0;color:var(--text2);font-size:12.5px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}'
+    +'.rs-mano{height:32px;padding:0 10px;background:transparent;border:1px solid var(--border);border-radius:8px;color:var(--text3);font-size:12.5px;cursor:pointer}'
+    +'.rs-pista{flex-basis:100%;font-size:12px;color:var(--text3)}'
+    +'.rs-manual{display:flex;flex-wrap:wrap;gap:12px;flex-basis:100%}.rs-manual .rs-f{max-width:300px}'
     +'.rs-perbtn{background:var(--bg2);color:var(--strong);border:1px solid var(--border);border-radius:9px;padding:9px 10px;font-size:13px;width:100%;text-align:left;cursor:pointer;display:flex;justify-content:space-between;gap:8px}'
     +'.rs-perbtn i{font-style:normal;color:var(--text3)}'
     +'.rs-perpop{position:absolute;top:100%;right:0;margin-top:8px;width:min(560px,92vw);z-index:5;background:var(--bg2);border:1px solid var(--border);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.45);color:var(--text2)}'
@@ -571,7 +582,25 @@ function _resCss(){
 
 /* ---------- Una letra del gráfico: antes y después ---------- */
 
-function resLetra(l){ var r=S._res; if(!r) return; r.letra=(r.letra===l)?null:l; resPintar(); }
+// Tocar una letra filtra la página a esa línea y abre su antes y después
+// (diseño «Resultados desde el anuncio», 04/12/2026); tocarla otra vez lo saca.
+function resLetra(l){
+  var r=S._res; if(!r) return;
+  if(r.letra===l){ r.letra=null; if(r.per==='L:'+l) r.per=r.perAntes||'linea'; }
+  else { if(!/^L:/.test(r.per)) r.perAntes=r.per; r.letra=l; r.per='L:'+l; }
+  resPintar();
+}
+// Un lead filtra la página a lo que lo trajo: su anuncio si el CRM lo dice; si no, su campaña.
+function resLead(id){ var r=S._res; if(!r) return; r.leadF=(r.leadF===id)?null:id; resPintar(); var el=document.getElementById('res-pagina'); if(el) el.scrollTop=0; }
+function resQuitar(k){
+  var r=S._res; if(!r) return;
+  if(k==='lead') r.leadF=null;
+  if(k==='sel'){ r.camp=''; r.set=''; r.ad=''; }
+  if(k==='linea'){ r.per=r.perAntes||'linea'; r.letra=null; }
+  resPintar();
+}
+function resTodo(){ var r=S._res; if(!r) return; r.camp=''; r.set=''; r.ad=''; r.leadF=null; r.letra=null; if(/^L:/.test(r.per)) r.per=r.perAntes||'linea'; resPintar(); }
+function resManual(){ var r=S._res; if(!r) return; r.manual=!r.manual; resPintar(); }
 
 // Lo que muestra el panel: qué cambió, los anuncios que gastaron antes y
 // después, y los números de la línea anterior contra los de esta. Los
@@ -712,7 +741,20 @@ function resPintar(){
   if(H && H.rows && Date.now()-H.at>30*60000) _resPedir(c, d0, R.hasta);
   var todas=(H&&H.rows)||[], hayMeta=!!(H&&H.rows), idx=_resArbolMeta(c);
   var atrib=_resAtrib(c, todas);
-  var f={camp:r.camp, set:r.set, ad:r.ad};
+  var f={camp:r.camp, set:r.set, ad:r.ad}, lead=null;
+  if(r.leadF){
+    lead=_linOps(c).filter(function(o){ return String(o.id)===String(r.leadF); })[0]||null;
+    if(lead){
+      var la=atrib(lead), alias=_resAlias(c), rc=null;
+      if(la.conAd) todas.some(function(x){ if(x.ad===la.ad){ rc=x; return true; } return false; });
+      if(rc) f={camp:rc.camp, set:rc.set, ad:rc.ad};
+      else {
+        var cid=''; todas.some(function(x){ if(la.camp && alias(x.campN)===la.camp){ cid=x.camp; return true; } return false; });
+        f={camp:cid, set:'', ad:''};
+      }
+      lead._de=rc?rc.adN:(la.camp||'');
+    } else r.leadF=null;
+  }
   var K=_resCorte(c, todas, atrib, f, R.desde, R.hasta), pK=_resCorte(c, todas, atrib, f, R.pDesde, R.pHasta);
   if(R.sinAntes) pK={rows:[], ops:[], sinAd:0};
   var M=hayMeta?_resMetaTot(c, K.rows):null, pM=hayMeta?_resMetaTot(c, pK.rows):null;
@@ -730,12 +772,29 @@ function resPintar(){
   var pers=[['linea','Desde la línea actual'+(L.length?' ('+L[L.length-1].letra+')':'')],['14','Últimos 14 días'],['30','Últimos 30 días'],['90','Últimos 90 días']]
     .concat(L.slice().reverse().map(function(ln){ return ['L:'+ln.letra, 'Línea '+ln.letra+' · '+_resDM(ln.desde)+' al '+(ln.hasta?_resDM(_resSuma(ln.hasta,-1)):'hoy')]; }));
   var todasC=uniq(todas,'camp','campN'), todasS=uniq(todas,'set','setN'), todasA=uniq(todas,'ad','adN');
-  var filtros='<div class="rs-filtros">'
-    +_resSel('Campaña', 'camp', f.camp, [['', 'Todas ('+cs.length+')']].concat(conSel(cs, f.camp, todasC)))
-    +_resSel('Conjunto', 'set', f.set, [['', 'Todos ('+ss.length+')']].concat(conSel(ss, f.set, todasS)))
-    +_resSel('Anuncio', 'ad', f.ad, [['', 'Todos ('+as.length+')']].concat(conSel(as, f.ad, todasA)))
+  // La barra «Viendo»: un chip por filtro, cada uno con su cruz. Las listas
+  // quedan en «Elegir a mano»: lo normal es tocar el gráfico, el desglose o un lead.
+  var nom=function(l, v){ return ((l.filter(function(x){ return x[0]===v; })[0])||[])[1]||v; };
+  var chips=[];
+  var chip=function(k, t, q, extra){ return '<span class="rs-chipf"><b>'+k+'</b>'+esc(t)+(extra||'')+'<button type="button" onclick="resQuitar(\''+q+'\')" aria-label="Sacar el filtro">✕</button></span>'; };
+  if(lead) chips.push(chip('LEAD', (lead.contactName||lead.name||'Lead')+(lead._de?' · vino de '+lead._de:''), 'lead',
+    ' <button type="button" class="rs-chipver" onclick="openOppDetail(\''+esc(String(lead.id))+'\')">ver el lead</button>'));
+  else if(f.ad) chips.push(chip('ANUNCIO', nom(todasA, f.ad), 'sel'));
+  else if(f.set) chips.push(chip('CONJUNTO', nom(todasS, f.set), 'sel'));
+  else if(f.camp) chips.push(chip('CAMPAÑA', nom(todasC, f.camp), 'sel'));
+  var mL=/^L:(.+)$/.exec(r.per||'');
+  if(mL){ var lnF=L.filter(function(x){ return x.letra===mL[1]; })[0]; var tF=lnF?(lnF.base?'Antes del primer cambio':((lnF.items.map(function(x){ return x.texto; }).filter(Boolean))[0]||'')):'';
+    chips.push(chip('LÍNEA', mL[1]+(tF?' · '+tF:''), 'linea')); }
+  var filtros='<div class="rs-filtros"><div class="rs-viendo"><span class="rs-vlab">Viendo</span><div class="rs-chipsf">'
+    +(chips.length?chips.join('')+'<button type="button" class="rs-todo" onclick="resTodo()">Volver a todo</button>':'<span class="rs-chipf rs-nada">Todo · '+esc(R.et.toLowerCase())+'</span>')
+    +'<button type="button" class="rs-mano" onclick="resManual()" aria-expanded="'+(r.manual?'true':'false')+'">Elegir a mano ▾</button></div></div>'
     +_resPerHtml(c, r, R, L)
-    +'</div><p class="rs-nota">'+esc(_resDM(R.desde))+' al '+esc(_resDM(R.hasta))+(R.sinAntes?' · sin flechas: no hay un período anterior para comparar':' · las flechas comparan con los '+R.largo+' días anteriores ('+_resDM(R.pDesde)+' al '+_resDM(R.pHasta)+')')+'. Todo lo de abajo responde a estos filtros.</p>';
+    +'<span class="rs-pista">Tocá una letra del gráfico, una fila del desglose o un lead y toda la página se filtra sola.</span>'
+    +(r.manual?'<div class="rs-manual">'
+      +_resSel('Campaña', 'camp', f.camp, [['', 'Todas ('+cs.length+')']].concat(conSel(cs, f.camp, todasC)))
+      +_resSel('Conjunto', 'set', f.set, [['', 'Todos ('+ss.length+')']].concat(conSel(ss, f.set, todasS)))
+      +_resSel('Anuncio', 'ad', f.ad, [['', 'Todos ('+as.length+')']].concat(conSel(as, f.ad, todasA)))+'</div>':'')
+    +'</div><p class="rs-nota">'+esc(_resDM(R.desde))+' al '+esc(_resDM(R.hasta))+(R.sinAntes?' · sin flechas: no hay un período anterior para comparar':' · las flechas comparan con los '+R.largo+' días anteriores ('+_resDM(R.pDesde)+' al '+_resDM(R.pHasta)+')')+'.</p>';
 
   var nomSel=(f.ad && (todasA.filter(function(x){ return x[0]===f.ad; })[0]||[])[1])
     || (f.set && (todasS.filter(function(x){ return x[0]===f.set; })[0]||[])[1])
@@ -775,6 +834,12 @@ function resPintar(){
     +_resSemanasHtml(c, todas, atrib, f, R)
     +_resDesgloseHtml(c, todas, atrib, f, R, idx)
     +'<div class="rs-h"><span>Contactos · '+K.ops.length+' leads de '+esc(nomSel)+'</span></div>'
-    +'<div style="margin-top:12px">'+(typeof ghlPipelineHtml==='function'?ghlPipelineHtml(c, K.ops):'')+'</div>'
+    +'<div id="rs-contactos" style="margin-top:12px">'+(typeof ghlPipelineHtml==='function'?ghlPipelineHtml(c, K.ops):'')+'</div>'
     +'</div>';
+  // Un lead del tablero filtra la página (su ficha se abre desde el chip).
+  var cont=document.getElementById('rs-contactos');
+  if(cont) Array.prototype.forEach.call(cont.querySelectorAll('[onclick^="openOppDetail("]'), function(n){
+    var m=/openOppDetail\(['"]?([^'")]+)/.exec(n.getAttribute('onclick')||'');
+    if(m){ n.removeAttribute('onclick'); n.addEventListener('click', function(){ resLead(m[1]); }); n.title='Filtrar la página por este lead'; }
+  });
 }
