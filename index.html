@@ -11358,6 +11358,7 @@ function revisarAlarma(clienteId, rid){
   c._alarmVistas[rid]=Date.now();
   save();
   if(typeof renderTab==='function') renderTab();
+  if(S.view==='tickets' && typeof showTickets==='function') showTickets();
   if(typeof toast==='function') toast('Marcada como revisada. Vuelve a avisar si se sale otra vez.');
 }
 function reverAlarmas(clienteId){
@@ -20088,7 +20089,10 @@ function bandejaCuentas(){
   try{ ap=tareasEsperandoAprobacion().length+((typeof rvEsperandoAprobacion==='function')?rvEsperandoAprobacion().length:0); }catch(e){}
   try{ ag=(((S._agPed||{}).lista)||[]).filter(function(x){ return x.estado==='preparado'||x.estado==='pendiente'; }).length; }catch(e){}
   try{ cp=dashCambiosPendientes().length; }catch(e){}
-  return {ap:ap, ag:ag, cp:cp, total:ap+ag+cp};
+  var al=0, wa=0;
+  try{ (DB.clients||[]).forEach(function(c){ if(c && !c.archived){ var a=_alDeCliente(c); if(a) al+=a.n; } }); }catch(e){}
+  try{ wa=_bdjWa().items.filter(function(x){ return _BDJ_WA_URG[x.tipo]; }).length; }catch(e){}
+  return {ap:ap, ag:ag, cp:cp, al:al, wa:wa, total:ap+ag+cp};
 }
 function bandejaTab(k){ S.bandejaTab=k; showTickets(); }
 // Los pedidos al agente llegan después del primer pintado: cuando están, se repinta una vez para que el número sea el real.
@@ -20102,7 +20106,7 @@ function _bandejaEsperarAgente(){
 function bandejaHtml(){
   try{ if(!(S._agPed&&S._agPed.lista)){ if(typeof _agCargar==='function') _agCargar(); _bandejaEsperarAgente(); } }catch(e){}
   var n=bandejaCuentas(), tab=S.bandejaTab||(n.ap?'aprobar':(n.ag?'agente':'cambios'));
-  var tabs=[['aprobar','Para aprobar',n.ap],['agente','Pedidos al agente',n.ag],['cambios','Cambios propuestos',n.cp]];
+  var tabs=[['aprobar','Para aprobar',n.ap],['agente','Pedidos al agente',n.ag],['cambios','Cambios propuestos',n.cp],['alarmas','Alarmas',n.al],['whatsapp','WhatsApp',n.wa]];
   // Cuántos días lleva la aprobación más vieja.
   var viejo=0;
   try{ tareasEsperandoAprobacion().forEach(function(x){ var d=new Date(x.t.revisionAt||x.t.delegatedAt||0).getTime(); if(d){ var dd=Math.floor((Date.now()-d)/864e5); if(dd>viejo) viejo=dd; } }); }catch(e){}
@@ -20110,19 +20114,69 @@ function bandejaHtml(){
   try{
     if(tab==='aprobar') cuerpo=rvAprobacionesHtml();
     else if(tab==='agente') cuerpo=agPanelHtml();
+    else if(tab==='alarmas') cuerpo=_tkAlarmasHtml();
+    else if(tab==='whatsapp') cuerpo=_bdjWaHtml();
     else cuerpo=dashCambiosHtml(false);
   }catch(e){ console.warn('bandeja:',e); }
-  var vacio={aprobar:'No hay nada esperando tu aprobación.',agente:'No hay pedidos al agente para revisar.',cambios:'No hay cambios propuestos sin decidir.'}[tab];
+  var vacio={aprobar:'No hay nada esperando tu aprobación.',agente:'No hay pedidos al agente para revisar.',cambios:'No hay cambios propuestos sin decidir.',
+    alarmas:'Ningún cliente tiene alarmas sin revisar.',whatsapp:'Todavía no hay un parte de WhatsApp de las rutinas.'}[tab];
   var _caja=function(t){ return '<div style="padding:40px 20px;text-align:center;border:1px dashed var(--border2);border-radius:var(--radius-lg);font-size:13px;color:var(--text3)">'+t+'</div>'; };
   // El panel del agente se carga solo y se reemplaza a sí mismo: su caja vacía tiene que quedar.
   if(/^<div id="ag-panel"><\/div>$/.test(cuerpo)) cuerpo+=_caja((S._agPed&&S._agPed.lista)?vacio:'Trayendo los pedidos…');
   else if(!cuerpo) cuerpo=_caja(vacio);
   return '<div class="bdj">'
-    +'<div class="p3-cab" style="margin-bottom:12px"><div><div class="p3-tit">Bandeja</div><div class="p3-sub">Lo que espera una decisión tuya: aprobaciones, pedidos al agente y cambios propuestos</div></div></div>'
+    +'<div class="p3-cab" style="margin-bottom:12px"><div><div class="p3-tit">Bandeja</div><div class="p3-sub">Lo que espera una decisión tuya: aprobaciones, pedidos al agente, cambios propuestos, alarmas y grupos de WhatsApp</div></div></div>'
     +'<div class="bdj-tabs" role="tablist">'+tabs.map(function(t){ return '<button role="tab" aria-selected="'+(t[0]===tab)+'" class="'+(t[0]===tab?'on':'')+'" onclick="bandejaTab(\''+t[0]+'\')">'+t[1]+'<b>'+t[2]+'</b></button>'; }).join('')+'</div>'
     +((tab==='aprobar'&&n.ap&&viejo>=7)?('<div class="bdj-aviso"><b>'+(n.ap===1?'La aprobación lleva ':'Las '+n.ap+' aprobaciones llevan hasta ')+viejo+' días esperando.</b> Mientras no se decidan, esas tareas quedan frenadas.</div>'):'')
     +cuerpo
   +'</div>';
+}
+/* Alarmas y WhatsApp en la Bandeja (Angie, 04/12/2026: «no estaría bueno que
+   tenga también alarmas y grupos de WhatsApp si quedó algo sin respuesta o
+   mensajes nuevos?»). Las alarmas son las de siempre (_tkAlarmasHtml, con su
+   «revisada»). WhatsApp es el parte que dejan las rutinas sobre los grupos de
+   los clientes (maquina.vigilancia.whatsapp, migración 048): la app no lee los
+   grupos en vivo, así que se dice de qué hora es la lectura. */
+var _BDJ_WA_URG={espera:1, prometido:1, riesgo:1, fallo:1, sin_mensaje:1};
+var _BDJ_WA_TIPO={espera:'Espera respuesta', prometido:'Prometimos algo', riesgo:'Riesgo', fallo:'Falló el envío', sin_mensaje:'Sin mensaje',
+  sin_seguimiento:'Sin seguimiento', tarde:'Respuesta tarde', no_agendo:'Contestó y no agendó', otro:''};
+function _bdjWa(){
+  var W=null;
+  (DB.clients||[]).forEach(function(c){
+    var w=c&&c.vigilancia&&c.vigilancia.whatsapp;
+    if(w && Array.isArray(w.items) && (!W || String(w.at||w.fecha||'')>String(W.at||W.fecha||''))) W=w;
+  });
+  return W?{items:W.items.filter(Boolean), at:W.at, fecha:W.fecha, momento:W.momento, resumen:W.resumen, rec:W.recurrentes||[]}:{items:[], rec:[]};
+}
+function _bdjWaHtml(){
+  var W=_bdjWa(); if(!W.items.length && !W.fecha) return '';
+  var hoy=rvISO(new Date()), d=W.at?new Date(W.at):null;
+  var cuando=(W.fecha===hoy?'hoy':(W.fecha?W.fecha.split('-').reverse().slice(0,2).join('/'):''))+(d&&!isNaN(d)?' a las '+(d.getHours()<10?'0':'')+d.getHours()+':'+(d.getMinutes()<10?'0':'')+d.getMinutes():'');
+  var viejo=W.fecha && W.fecha<rvISO(new Date(Date.now()-864e5));
+  var cli=function(n){ var q=String(n||'').toLowerCase().trim(); return q?(DB.clients||[]).filter(function(c){ return c && !c.archived && String(c.name||'').toLowerCase().trim()===q; })[0]:null; };
+  var fila=function(x){
+    var c=cli(x.cliente), t=_BDJ_WA_TIPO[x.tipo]||'', urg=!!_BDJ_WA_URG[x.tipo];
+    return '<div class="bdj-wa-it">'
+      +'<div style="min-width:0;flex:1"><div><b>'+esc(x.cliente||'General')+'</b>'+(t?'<span class="bdj-wa-tag'+(urg?' urg':'')+'">'+esc(t)+'</span>':'')+'</div>'
+      +'<div class="bdj-wa-tx">'+esc(x.texto||x.resumen||x.detalle||'')+'</div></div>'
+      +(c?'<button class="btn btn-sm" onclick="fichaCliente('+c.id+',\'conversaciones\')">Abrir</button>':'')+'</div>';
+  };
+  var urg=W.items.filter(function(x){ return _BDJ_WA_URG[x.tipo]; }), resto=W.items.filter(function(x){ return !_BDJ_WA_URG[x.tipo]; });
+  var bloque=function(t, L){ return L.length?'<div class="bdj-wa-h">'+t+' <span>'+L.length+'</span></div>'+L.map(fila).join(''):''; };
+  return '<div class="bdj-wa">'
+    +'<style>.bdj-wa{border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 18px;background:var(--bg2)}'
+    +'.bdj-wa-nota{font-size:12px;color:var(--text3);margin-bottom:10px;line-height:1.5}.bdj-wa-nota.viejo{color:var(--amberx)}'
+    +'.bdj-wa-h{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);margin:14px 0 4px}.bdj-wa-h span{color:var(--text2)}'
+    +'.bdj-wa-it{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--border);font-size:13px}'
+    +'.bdj-wa-it b{color:var(--strong)}.bdj-wa-tx{color:var(--text2);margin-top:3px;line-height:1.5}'
+    +'.bdj-wa-tag{margin-left:8px;font-size:11px;padding:2px 8px;border-radius:6px;background:var(--bg3);color:var(--text2)}.bdj-wa-tag.urg{background:rgba(216,90,48,.14);color:var(--redx)}</style>'
+    +'<div class="bdj-wa-nota'+(viejo?' viejo':'')+'">Lectura de los grupos de los clientes que hizo la rutina'+(cuando?' '+esc(cuando):'')+'. La app no lee WhatsApp en vivo: lo que entró después aparece en el próximo parte (8:35 y 18:45).'
+      +(viejo?' Este parte es viejo: la rutina no corrió en el último día.':'')+'</div>'
+    +(W.resumen?'<div style="font-size:13px;color:var(--text2);margin-bottom:6px">'+esc(W.resumen)+'</div>':'')
+    +bloque('Para responder ya', urg)+bloque('Para seguir', resto)
+    +(!W.items.length?'<div style="padding:16px 0;font-size:13px;color:var(--text3)">El último parte no marcó nada pendiente en los grupos.</div>':'')
+    +(W.rec.length?bloque('Lo que se repite entre clientes', W.rec.map(function(r){ return {cliente:r.problema, texto:(r.clientes||'')+(r.veces?' · '+r.veces+' veces':''), tipo:'otro'}; })):'')
+    +'</div>';
 }
 function _torreVacio(titulo, texto){
   return '<div style="padding:44px 20px;text-align:center;border:1px dashed var(--border2);border-radius:var(--radius-lg)">'

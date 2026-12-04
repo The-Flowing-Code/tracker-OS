@@ -42,6 +42,10 @@ function resAbrir(cid){
     window._resEsc=function(e){ if(e.key==='Escape' && document.getElementById('res-pagina')) resVolver(); };
     document.addEventListener('keydown', window._resEsc);
   }
+  if(!window._resTam){
+    window._resTam=function(){ clearTimeout(window._resTamT); window._resTamT=setTimeout(function(){ if(document.getElementById('res-pagina')) resPintar(); }, 200); };
+    window.addEventListener('resize', window._resTam);
+  }
   resPintar();
   el.scrollTop=0;
 }
@@ -355,7 +359,10 @@ function _resSemanasHtml(c, todas, atrib, f, R){
     s.gasto=MT.spend; s.reg=ciego?MT.leads:P.reg; s.ag=ciego?MT.leads:P.agenda;
     s.cpr=s.reg?s.gasto/s.reg:null; s.en=s.hasta>=R.desde && s.desde<=R.hasta;
   });
-  var W=1000, x0=170, ancho=(W-x0-20)/sem.length, cx=function(i){ return x0+ancho*(i+0.5); };
+  // El ancho del dibujo es el de la pantalla: con un ancho fijo, a pantalla
+  // completa todo se agrandaba (letras y alto) en vez de estirarse.
+  var pg=document.getElementById('res-pagina'), anchoPg=pg?pg.clientWidth:1000;
+  var W=Math.max(760, Math.round(anchoPg-80-(S._res&&S._res.letra && anchoPg>1100?456:0))), x0=170, ancho=(W-x0-20)/sem.length, cx=function(i){ return x0+ancho*(i+0.5); };
   var vals=sem.map(function(s){ return s.cpr; }).filter(function(v){ return v!=null; });
   var mx=Math.max.apply(null, vals.concat([1])), my=Math.max.apply(null, sem.map(function(s){ return s.ag; }).concat([1]));
   var y=function(v){ return 165-Math.round(v/mx*100); };
@@ -378,8 +385,11 @@ function _resSemanasHtml(c, todas, atrib, f, R){
   });
   cambios.forEach(function(k, i){
     var dd=_resDias(ini, k.d)-1, xx=x0+ancho*(dd/7);
-    svg+='<line x1="'+xx+'" x2="'+xx+'" y1="30" y2="305" class="rs-mk"/><circle cx="'+xx+'" cy="22" r="10" class="rs-mkc"/>'
-      +'<text x="'+xx+'" y="26" class="rs-mkt">'+esc(k.letra)+'</text>';
+    var sel=S._res && S._res.letra===k.letra;
+    svg+='<line x1="'+xx+'" x2="'+xx+'" y1="30" y2="305" class="rs-mk"/>'
+      +'<g class="rs-mkg'+(sel?' rs-on':'')+'" role="button" tabindex="0" onclick="resLetra(\''+esc(k.letra)+'\')" onkeydown="if(event.key===\'Enter\')resLetra(\''+esc(k.letra)+'\')">'
+      +'<title>Línea '+esc(k.letra)+' · '+_resDM(k.d)+' · '+esc(k.txt)+'</title>'
+      +'<circle cx="'+xx+'" cy="22" r="11" class="rs-mkc"/><text x="'+xx+'" y="26" class="rs-mkt">'+esc(k.letra)+'</text></g>';
   });
   if(path) svg+='<path d="'+path+'" class="rs-linea"/>';
   pts.forEach(function(p, i){ if(p) svg+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4.5" class="rs-pt"/><text x="'+p[0]+'" y="'+(p[1]-12)+'" class="rs-ptt">'+esc(_resPlata(c, sem[i].cpr))+'</text>'; });
@@ -391,9 +401,14 @@ function _resSemanasHtml(c, todas, atrib, f, R){
       +'<title>Semana del '+_resDM(s.desde)+': '+esc(_resPlata(c, s.gasto))+' de inversión, '+(ciego?s.reg+' leads en Meta':s.reg+' registros, '+s.ag+' agendas')+'</title>';
   });
   svg+='</svg>';
+  var LL=(typeof _linLineas==='function')?_linLineas(c):[], act=LL[LL.length-1];
+  var actTxt=act?((act.items.map(function(x){ return x.texto; }).filter(Boolean)[0])||'Antes del primer cambio'):'';
+  var letra=S._res&&S._res.letra, lado=letra?_resLadoHtml(c, todas, atrib, f, letra):'';
   return '<div class="rs-h"><span>Semana a semana · sombreadas las del período</span><span class="rs-tenue">Pasá el mouse por una semana</span></div>'
-    +'<div class="rs-card rs-scroll">'+svg+'</div>'
-    +(cambios.length?'<div class="rs-mks">'+cambios.map(function(k, i){ return '<span><b>'+esc(k.letra)+'</b> · '+_resDM(k.d)+' · '+esc(k.txt)+(k.mas>0?' (y '+k.mas+' más)':'')+'</span>'; }).join('')+'</div>':'');
+    +'<div class="rs-semwrap"><div class="rs-semcol"><div class="rs-card rs-scroll">'+svg+'</div>'
+    +(act?'<div class="rs-mks"><span>Línea actual <b>'+esc(act.letra)+'</b> · desde '+_resDM(act.desde)+' · <span style="color:var(--strong)">'+esc(actTxt)+'</span></span>'
+      +'<span class="rs-tenue">Tocá cualquier letra para ver qué cambió ahí. Todas están en Período.</span></div>':'')
+    +'</div>'+lado+'</div>';
 }
 
 // El desglose: campaña › conjunto › anuncio. Una fila filtra la página.
@@ -531,8 +546,104 @@ function _resCss(){
     +'.rs-ltit{color:var(--strong);font-weight:600;font-size:13.5px}.rs-ltit em{font-style:normal;font-weight:400;color:var(--text3)}'
     +'.rs-dur{font-size:12.5px;color:var(--text3);white-space:nowrap}.rs-dur.rs-corta{color:#f5b74a}'
     +'.rs-pernota{padding:12px 16px;border-top:1px solid var(--border);font-size:12px;color:var(--text3);line-height:1.5}'
+    +'.rs-semwrap{display:flex;gap:16px;align-items:flex-start}.rs-semcol{flex:1;min-width:0}'
+    +'.rs-mkg{cursor:pointer}.rs-mkg:hover .rs-mkc,.rs-mkg.rs-on .rs-mkc{fill:#f5b74a}.rs-mkg:hover .rs-mkt,.rs-mkg.rs-on .rs-mkt{fill:#0b0d10}'
+    +'.rs-lado{flex:0 0 440px;max-width:100%;margin-top:12px;display:flex;flex-direction:column;gap:16px;padding:18px;background:var(--bg2);border:1px solid var(--border);border-radius:16px}'
+    +'.rs-ladot{display:flex;gap:10px;align-items:flex-start}'
+    +'.rs-lletra{flex:0 0 28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(245,183,74,.12);border:1px solid rgba(245,183,74,.5);color:#f5b74a;font-weight:700;font-size:12.5px}'
+    +'.rs-x{flex:0 0 30px;height:30px;background:transparent;border:1px solid var(--border);border-radius:8px;color:var(--text2);cursor:pointer}'
+    +'.rs-lcamb{margin:-6px 0 0;padding-left:18px;font-size:12px;color:var(--text2);line-height:1.5}'
+    +'.rs-vistas{display:grid;grid-template-columns:1fr 1fr;gap:10px}.rs-vista{min-width:0;display:flex;flex-direction:column;gap:8px}'
+    +'.rs-vtag{font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--text3)}.rs-vtag.rs-desp{color:var(--accent)}'
+    +'.rs-vcaja{display:flex;flex-direction:column;gap:8px;min-height:120px;padding:10px;background:var(--bg);border:1px solid var(--border);border-radius:12px}'
+    +'.rs-vac{margin:auto;font-size:12px;color:var(--text3);text-align:center}'
+    +'.rs-vad{display:flex;gap:8px;align-items:center;min-width:0}.rs-vad img,.rs-vad .rs-thv{width:40px;height:48px;border-radius:6px;object-fit:cover;flex:0 0 40px;background:var(--bg3)}'
+    +'.rs-vad span{min-width:0;display:flex;flex-direction:column}.rs-vad b{font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rs-vad small{font-size:11px;color:var(--text3)}'
+    +'.rs-met{display:grid;grid-template-columns:1fr 80px 80px;gap:8px;padding:8px 0;border-top:1px solid var(--border);font-size:13px}.rs-met span:not(:first-child){text-align:right}'
+    +'.rs-methead{border-top:0;font-size:11.5px;color:var(--text3)}'
+    +'.rs-met .rs-ok b{color:var(--accent)}.rs-met .rs-mal b{color:#f5b74a}'
+    +'.rs-leer{margin:8px 0 0;font-size:12.5px;line-height:1.5;color:var(--text2)}'
+    +'.btn.rs-prim{background:var(--accent);color:#0b0d10;border-color:var(--accent);font-weight:600}'
+    +'@media (max-width:1100px){.rs-semwrap{flex-direction:column}.rs-lado{flex-basis:auto;width:100%}}'
     +'@media (max-width:700px){#res-pagina .rs-env{padding:16px}.rs-inv{flex-basis:130px}.rs-f{max-width:none;min-width:100%}}'
     +'</style>';
+}
+
+/* ---------- Una letra del gráfico: antes y después ---------- */
+
+function resLetra(l){ var r=S._res; if(!r) return; r.letra=(r.letra===l)?null:l; resPintar(); }
+
+// Lo que muestra el panel: qué cambió, los anuncios que gastaron antes y
+// después, y los números de la línea anterior contra los de esta. Los
+// volúmenes van por día: las líneas duran distinto.
+function _resLadoHtml(c, todas, atrib, f, letra){
+  var L=_linLineas(c), i=-1;
+  L.forEach(function(x, j){ if(x.letra===letra) i=j; });
+  if(i<0) return '';
+  var hoy=isoDate(new Date()), ln=L[i], pr=i>0?L[i-1]:null, idx=_resArbolMeta(c);
+  var fin=function(x){ return x.hasta?_resSuma(x.hasta,-1):hoy; };
+  var d0=todas.reduce(function(m, r){ return (!m || r.d<m)?r.d:m; }, null);
+  var tramo=function(x){
+    if(!x) return null;
+    var desde=(d0 && x.desde<d0)?d0:x.desde, hasta=fin(x);
+    if(hasta<desde) return null;
+    var K=_resCorte(c, todas, atrib, f, desde, hasta), M=_resMetaTot(c, K.rows), P=_resPasos(c, K.ops), dias=_resDias(desde, hasta);
+    var ads={};
+    K.rows.forEach(function(r){ if(r.spend>0) ads[r.ad]=(ads[r.ad]||{id:r.ad, n:r.adN, g:0}), ads[r.ad].g+=r.spend; });
+    return {desde:desde, hasta:hasta, cortado:desde!==x.desde, dias:dias, M:M, P:P,
+      ads:Object.keys(ads).map(function(k){ return ads[k]; }).sort(function(a,b){ return b.g-a.g; })};
+  };
+  var A=tramo(pr), D=tramo(ln);
+  var txt=ln.items.map(function(x){ return x.texto; }).filter(Boolean);
+  var tit=ln.base?'Antes del primer cambio':(txt[0]||'Cambio');
+  var vista=function(t, et, cls){
+    var cuerpo;
+    if(!t) cuerpo='<span class="rs-vac">'+(et==='Antes'?'Es la primera línea: no hay un antes.':'Sin datos.')+'</span>';
+    else if(!t.ads.length) cuerpo='<span class="rs-vac">Meta no muestra anuncios con gasto.</span>';
+    else cuerpo=t.ads.slice(0,4).map(function(a){
+      var ai=idx[a.id], th=ai&&ai.thumbnail?'<img src="'+esc(ai.thumbnail)+'" alt="" loading="lazy">':'<span class="rs-thv"></span>';
+      return '<div class="rs-vad">'+th+'<span><b>'+esc(a.n)+'</b><small>gastó '+esc(_resPlata(c, _resGasto(c, a.g)))+'</small></span></div>';
+    }).join('')+(t.ads.length>4?'<small class="rs-tenue">y '+(t.ads.length-4)+' anuncios más</small>':'');
+    return '<div class="rs-vista"><span class="rs-vtag '+cls+'">'+et+(t?' · '+_resDM(t.desde)+' al '+_resDM(t.hasta)+(t.cortado?' (desde lo que trae Meta)':''):'')+'</span><div class="rs-vcaja">'+cuerpo+'</div></div>';
+  };
+  var dv=function(a, b){ return (a!=null && b)?a/b:null; };
+  var met=function(k, fa, fd, bueno, fmt){
+    var a=A?fa(A):null, d=D?fd(D):null, cls='';
+    if(a!=null && d!=null && isFinite(a) && isFinite(d) && a!==d && bueno) cls=((d<a)===(bueno==='baja'))?'rs-ok':'rs-mal';
+    return '<div class="rs-met"><span>'+k+'</span><span class="rs-tenue">'+fmt(a)+'</span><span class="'+cls+'"><b>'+fmt(d)+'</b></span></div>';
+  };
+  var pl=function(n){ return _resPlata(c, n); }, num1=function(n){ return n==null||!isFinite(n)?'—':n.toLocaleString('es-AR',{maximumFractionDigits:1}); };
+  var mets=[
+    met('Inversión por día', function(t){ return t.M.spend/t.dias; }, function(t){ return t.M.spend/t.dias; }, null, pl),
+    met('Registros por día', function(t){ return t.P.reg==null?null:t.P.reg/t.dias; }, function(t){ return t.P.reg==null?null:t.P.reg/t.dias; }, 'sube', num1),
+    met('Costo por registro', function(t){ return dv(t.M.spend, t.P.reg); }, function(t){ return dv(t.M.spend, t.P.reg); }, 'baja', pl),
+    met('Costo por lead en Meta', function(t){ return dv(t.M.spend, t.M.leads); }, function(t){ return dv(t.M.spend, t.M.leads); }, 'baja', pl),
+    met('Agendas', function(t){ return t.P.agenda; }, function(t){ return t.P.agenda; }, 'sube', _resNum),
+    met('CTR', function(t){ return dv(t.M.clk, t.M.imp); }, function(t){ return dv(t.M.clk, t.M.imp); }, 'sube', _resPct)
+  ].join('');
+  var leer='';
+  var ca=A?dv(A.M.spend, A.P.reg):null, cd=D?dv(D.M.spend, D.P.reg):null;
+  if(ca!=null && cd!=null){
+    var dd=(cd-ca)/ca;
+    leer='Con la línea '+esc(ln.letra)+' el costo por registro '+(Math.abs(dd)<0.05?'quedó parecido':(dd<0?'bajó':'subió')+' '+Math.round(Math.abs(dd)*100)+' %')+': de '+esc(pl(ca))+' a '+esc(pl(cd))+'.';
+  } else if(!A) leer='Es la primera línea: no hay con qué comparar.';
+  else leer='Todavía no hay registros suficientes para comparar el costo.';
+  if(D && D.dias<3) leer+=' Duró '+D.dias+(D.dias===1?' día':' días')+': no alcanza para sacar conclusiones, se lee junto con la siguiente.';
+  if(D && !ln.hasta && D.dias<14) leer+=' Es la línea actual: lo que entró todavía puede agendar.';
+  var fuente=ln.base?'':_resFuente(ln);
+  var otros=txt.length>1?'<ul class="rs-lcamb">'+txt.slice(1,8).map(function(t){ return '<li>'+esc(t)+'</li>'; }).join('')+(txt.length>8?'<li class="rs-tenue">y '+(txt.length-8)+' cambios más</li>':'')+'</ul>':'';
+  var ads=(/Meta/.test(fuente) && c.metaAccountId)?'<a class="btn" target="_blank" rel="noopener" href="https://adsmanager.facebook.com/adsmanager/manage/campaigns?act='+encodeURIComponent(c.metaAccountId)+'">Ads Manager ↗</a>':'';
+  return '<aside class="rs-lado" aria-label="Antes y después" onclick="event.stopPropagation()">'
+    +'<div class="rs-ladot"><span class="rs-lletra">'+esc(ln.letra)+'</span><span style="flex:1;min-width:0"><b class="rs-ltit">'+esc(tit)+'</b>'
+    +'<span class="rs-sub" style="display:block">'+_resDM(ln.desde)+(ln.hasta?' al '+_resDM(fin(ln)):' a hoy')+(fuente?' · '+esc(fuente):'')+'</span></span>'
+    +'<button type="button" class="rs-x" onclick="resLetra(\''+esc(ln.letra)+'\')" aria-label="Cerrar">✕</button></div>'
+    +otros
+    +'<div class="rs-vistas">'+vista(A, 'Antes', '')+vista(D, 'Después', 'rs-desp')+'</div>'
+    +'<div><div class="rs-colt">Qué pasó con los números</div>'
+    +'<div class="rs-met rs-methead"><span></span><span>'+(pr?'Línea '+esc(pr.letra):'—')+'</span><span>Línea '+esc(ln.letra)+'</span></div>'+mets
+    +'<p class="rs-leer">'+leer+'</p></div>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn rs-prim" onclick="S._res.letra=null;resPer(\'L:'+esc(ln.letra)+'\')">Ver la página desde esta línea</button>'+ads+'</div>'
+    +'</aside>';
 }
 
 /* ---------- El período: atajos y las líneas de conversión ---------- */
