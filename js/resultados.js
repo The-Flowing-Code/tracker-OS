@@ -85,10 +85,16 @@ function _resRango(c, per){
     var ln=L.filter(function(x){ return x.letra===m[1]; })[0];
     if(ln){ desde=ln.desde; hasta=ln.hasta?_resSuma(ln.hasta,-1):hoy; et='Línea '+ln.letra; }
   }
+  var fm=/^F:(\d{4}-\d{2}-\d{2}):(\d{4}-\d{2}-\d{2})$/.exec(per||'');
+  if(fm){ desde=fm[1]<=fm[2]?fm[1]:fm[2]; hasta=fm[1]<=fm[2]?fm[2]:fm[1]; et=_resDM(desde)+' al '+_resDM(hasta); }
+  var sinAntes=false;
+  if(!desde && per==='todo' && L.length){ desde=L[0].desde; et='Todo el histórico'; sinAntes=true; }
   if(!desde && per==='linea' && L.length){ var u=L[L.length-1]; desde=u.desde; et='Desde la línea actual ('+u.letra+')'; }
   if(!desde){ var n=(per==='14'||per==='90')?+per:30; desde=_resSuma(hoy, 1-n); et='Últimos '+n+' días'; }
   if(hasta>hoy) hasta=hoy;
   var largo=_resDias(desde, hasta), pHasta=_resSuma(desde,-1);
+  // Todo el histórico no tiene un antes del mismo largo: van sin flechas.
+  if(sinAntes) return {desde:desde, hasta:hasta, largo:largo, pDesde:desde, pHasta:_resSuma(desde,-1), et:et, sinAntes:true};
   return {desde:desde, hasta:hasta, largo:largo, pDesde:_resSuma(pHasta, 1-largo), pHasta:pHasta, et:et};
 }
 
@@ -373,7 +379,7 @@ function _resSemanasHtml(c, todas, atrib, f, R){
   cambios.forEach(function(k, i){
     var dd=_resDias(ini, k.d)-1, xx=x0+ancho*(dd/7);
     svg+='<line x1="'+xx+'" x2="'+xx+'" y1="30" y2="305" class="rs-mk"/><circle cx="'+xx+'" cy="22" r="10" class="rs-mkc"/>'
-      +'<text x="'+xx+'" y="26" class="rs-mkt">'+(i+1)+'</text>';
+      +'<text x="'+xx+'" y="26" class="rs-mkt">'+esc(k.letra)+'</text>';
   });
   if(path) svg+='<path d="'+path+'" class="rs-linea"/>';
   pts.forEach(function(p, i){ if(p) svg+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4.5" class="rs-pt"/><text x="'+p[0]+'" y="'+(p[1]-12)+'" class="rs-ptt">'+esc(_resPlata(c, sem[i].cpr))+'</text>'; });
@@ -387,7 +393,7 @@ function _resSemanasHtml(c, todas, atrib, f, R){
   svg+='</svg>';
   return '<div class="rs-h"><span>Semana a semana · sombreadas las del período</span><span class="rs-tenue">Pasá el mouse por una semana</span></div>'
     +'<div class="rs-card rs-scroll">'+svg+'</div>'
-    +(cambios.length?'<div class="rs-mks">'+cambios.map(function(k, i){ return '<span><b>'+(i+1)+'</b> · '+_resDM(k.d)+' · '+esc(k.txt)+(k.mas>0?' (y '+k.mas+' más)':'')+'</span>'; }).join('')+'</div>':'');
+    +(cambios.length?'<div class="rs-mks">'+cambios.map(function(k, i){ return '<span><b>'+esc(k.letra)+'</b> · '+_resDM(k.d)+' · '+esc(k.txt)+(k.mas>0?' (y '+k.mas+' más)':'')+'</span>'; }).join('')+'</div>':'');
 }
 
 // El desglose: campaña › conjunto › anuncio. Una fila filtra la página.
@@ -446,13 +452,13 @@ function _resDesgloseHtml(c, todas, atrib, f, R, idx){
 function _resCss(){
   return '<style>'
     +'#res-pagina{position:fixed;inset:0;z-index:900;overflow:auto;background:var(--bg);color:var(--text2);font-size:13px}'
-    +'#res-pagina .rs-env{max-width:1400px;margin:0 auto;padding:22px 28px 60px}'
+    +'#res-pagina .rs-env{width:100%;margin:0;padding:22px clamp(16px,2.5vw,40px) 60px}'
     +'#res-pagina b{color:var(--strong)}'
     +'.rs-top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:space-between}'
     +'.rs-top h1{font-size:20px;color:var(--strong);margin:0;font-weight:700;letter-spacing:-0.01em}'
     +'.rs-top .btn{white-space:nowrap}'
     +'.rs-filtros{display:flex;gap:12px;flex-wrap:wrap;margin:20px 0 6px;padding-bottom:18px;border-bottom:1px solid var(--border)}'
-    +'.rs-f{display:flex;flex-direction:column;gap:6px;font-size:11.5px;color:var(--text3);min-width:150px;flex:1;max-width:320px}'
+    +'.rs-f{display:flex;flex-direction:column;gap:6px;font-size:11.5px;color:var(--text3);min-width:150px;flex:1}'
     +'.rs-f select{background:var(--bg2);color:var(--strong);border:1px solid var(--border);border-radius:9px;padding:9px 10px;font-size:13px;width:100%}'
     +'.rs-nota{font-size:12px;color:var(--text3);margin:8px 0 14px}'
     +'.rs-card{border:1px solid var(--border);border-radius:14px;background:var(--bg2);padding:16px 18px;margin:12px 0 20px}'
@@ -464,7 +470,7 @@ function _resCss(){
     +'.rs-que li:before{content:"";flex:0 0 8px;height:8px;border-radius:50%;background:#f5b74a;margin-top:6px}'
     +'.rs-que li.rs-aviso{color:#f5b74a}'
     +'.rs-embudo{display:flex;gap:18px;align-items:flex-end;margin:14px 0 18px;overflow-x:auto}'
-    +'.rs-inv{flex:0 0 170px;padding-right:18px;border-right:1px solid var(--border)}'
+    +'.rs-inv{flex:0 0 auto;min-width:170px;white-space:nowrap;padding-right:18px;border-right:1px solid var(--border)}'
     +'.rs-big{font-size:30px;font-weight:800;color:var(--accent);letter-spacing:-0.02em;line-height:1.15;margin:4px 0}'
     +'.rs-pasos{display:grid;grid-template-columns:repeat(7,minmax(118px,1fr));gap:12px;flex:1}'
     +'.rs-paso{padding:10px;border-radius:12px;border:1px solid transparent}'
@@ -506,8 +512,81 @@ function _resCss(){
     +'.rs-nom{color:var(--strong);font-weight:600}.rs-ts .rs-nom,.rs-ta .rs-nom{font-weight:500}'
     +'.rs-ad{display:flex;gap:10px;align-items:center}.rs-ad img,.rs-thv{width:34px;height:34px;border-radius:6px;object-fit:cover;flex:0 0 34px;background:var(--bg3)}'
     +'.rs-roas{color:var(--accent);font-weight:700}'
+    +'.rs-fper{position:relative;flex:1.3}'
+    +'.rs-perbtn{background:var(--bg2);color:var(--strong);border:1px solid var(--border);border-radius:9px;padding:9px 10px;font-size:13px;width:100%;text-align:left;cursor:pointer;display:flex;justify-content:space-between;gap:8px}'
+    +'.rs-perbtn i{font-style:normal;color:var(--text3)}'
+    +'.rs-perpop{position:absolute;top:100%;right:0;margin-top:8px;width:min(560px,92vw);z-index:5;background:var(--bg2);border:1px solid var(--border);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.45);color:var(--text2)}'
+    +'.rs-chips{display:flex;flex-wrap:wrap;gap:8px;padding:14px}'
+    +'.rs-chip{border:1px solid var(--border);background:transparent;color:var(--strong);border-radius:9px;padding:7px 12px;font-size:13px;cursor:pointer}'
+    +'.rs-chip.rs-on{background:var(--accent);border-color:var(--accent);color:#0b0d10;font-weight:600}'
+    +'.rs-fechas{display:flex;gap:8px;align-items:center;padding:0 14px 12px;flex-wrap:wrap}'
+    +'.rs-fechas input{background:var(--bg);color:var(--strong);border:1px solid var(--border);border-radius:8px;padding:6px 8px}'
+    +'.rs-linh{display:flex;justify-content:space-between;padding:10px 16px 6px;border-top:1px solid var(--border);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text3)}'
+    +'.rs-lins{max-height:340px;overflow:auto}'
+    +'.rs-lin{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:transparent;border:0;border-top:1px solid var(--border);padding:10px 16px;cursor:pointer;color:inherit}'
+    +'.rs-lin:hover{background:rgba(255,255,255,.03)}'
+    +'.rs-letra{flex:0 0 30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:var(--bg3);color:var(--strong);font-size:13px}'
+    +'.rs-lin.rs-on .rs-letra{background:var(--accent);color:#0b0d10}'
+    +'.rs-lt{flex:1;min-width:0;display:flex;flex-direction:column}'
+    +'.rs-ltit{color:var(--strong);font-weight:600;font-size:13.5px}.rs-ltit em{font-style:normal;font-weight:400;color:var(--text3)}'
+    +'.rs-dur{font-size:12.5px;color:var(--text3);white-space:nowrap}.rs-dur.rs-corta{color:#f5b74a}'
+    +'.rs-pernota{padding:12px 16px;border-top:1px solid var(--border);font-size:12px;color:var(--text3);line-height:1.5}'
     +'@media (max-width:700px){#res-pagina .rs-env{padding:16px}.rs-inv{flex-basis:130px}.rs-f{max-width:none;min-width:100%}}'
     +'</style>';
+}
+
+/* ---------- El período: atajos y las líneas de conversión ---------- */
+
+// De dónde salió el cambio de una línea, en palabras del equipo.
+function _resFuente(ln){
+  var v={};
+  (ln.items||[]).forEach(function(x){
+    var f=String(x.fuente||'').toLowerCase(), t=String(x.tipo||'').toLowerCase();
+    v[t==='landing'?'Landing':(f==='meta'?'Meta':(f==='ghl'?'CRM':'a mano'))]=1;
+  });
+  return Object.keys(v).join(' · ');
+}
+
+function resPerAbrir(ev){
+  if(ev) ev.stopPropagation();
+  var r=S._res; if(!r) return;
+  r.perAbierto=!r.perAbierto; resPintar();
+}
+function resPer(v){ var r=S._res; if(!r) return; r.per=v; r.perAbierto=false; resPintar(); }
+function resPerFechas(){
+  var a=document.getElementById('rs-f-desde'), b=document.getElementById('rs-f-hasta');
+  if(!a || !b || !a.value || !b.value) return;
+  resPer('F:'+a.value+':'+b.value);
+}
+
+function _resPerHtml(c, r, R, L){
+  var hoy=isoDate(new Date()), ult=L.length?L[L.length-1]:null;
+  var boton='<label class="rs-f rs-fper"><span>Período</span><button type="button" class="rs-perbtn" onclick="resPerAbrir(event)" aria-expanded="'+(r.perAbierto?'true':'false')+'">'
+    +esc(R.et)+' · '+esc(_resDM(R.desde))+' al '+(R.hasta===hoy?'hoy':esc(_resDM(R.hasta)))+'<i>▾</i></button>';
+  if(!r.perAbierto) return boton+'</label>';
+  var chip=function(v, t){ return '<button type="button" class="rs-chip'+(r.per===v?' rs-on':'')+'" onclick="resPer(\''+v+'\')">'+t+'</button>'; };
+  var fechas=/^F:/.test(r.per)||r.perFechas;
+  var lineas=L.slice().reverse().map(function(ln){
+    var fin=ln.hasta?_resSuma(ln.hasta,-1):hoy, dias=_resDias(ln.desde, fin), corta=dias<3;
+    var txt=ln.items.map(function(x){ return x.texto; }).filter(Boolean);
+    var tit=ln.base?'Antes del primer cambio':(txt[0]||'Cambio');
+    var on=r.per==='L:'+ln.letra || (r.per==='linea' && ln===ult);
+    return '<button type="button" class="rs-lin'+(on?' rs-on':'')+'" onclick="resPer(\'L:'+ln.letra+'\')">'
+      +'<b class="rs-letra">'+esc(ln.letra)+'</b>'
+      +'<span class="rs-lt"><span class="rs-ltit">'+esc(tit)+(txt.length>1?' <em>(y '+(txt.length-1)+' más)</em>':'')+'</span>'
+      +'<span class="rs-sub">'+_resDM(ln.desde)+(fin!==ln.desde?' al '+(ln.hasta?_resDM(fin):'hoy'):'')+(ln.base?'':' · '+esc(_resFuente(ln)))+(ln===ult?' · actual':'')+'</span></span>'
+      +'<span class="rs-dur'+(corta?' rs-corta':'')+'">'+dias+(dias===1?' día':' días')+(corta?' · corta':'')+'</span></button>';
+  }).join('');
+  return boton+'<div class="rs-perpop" onclick="event.stopPropagation()">'
+    +'<div class="rs-chips">'+chip('linea','Desde la línea actual'+(ult?' ('+esc(ult.letra)+')':''))+chip('14','Últimos 14 días')+chip('30','Últimos 30 días')
+    +chip('90','Últimos 90 días')+chip('todo','Todo el histórico')
+    +'<button type="button" class="rs-chip'+(fechas?' rs-on':'')+'" onclick="S._res.perFechas=true;resPintar()">Elegir fechas…</button></div>'
+    +(fechas?'<div class="rs-fechas"><input type="date" id="rs-f-desde" value="'+esc(R.desde)+'" max="'+hoy+'"> al <input type="date" id="rs-f-hasta" value="'+esc(R.hasta)+'" max="'+hoy+'">'
+      +'<button type="button" class="btn" onclick="resPerFechas()">Aplicar</button></div>':'')
+    +'<div class="rs-linh"><span>Líneas de conversión · qué cambió</span><span>Duró</span></div>'
+    +'<div class="rs-lins">'+lineas+'</div>'
+    +'<div class="rs-pernota">La letra es la misma que marca el gráfico semana a semana. Las líneas de menos de 3 días no alcanzan para sacar conclusiones: se leen junto con la siguiente.</div>'
+    +'</div></label>';
 }
 
 /* ---------- La página ---------- */
@@ -524,6 +603,7 @@ function resPintar(){
   var atrib=_resAtrib(c, todas);
   var f={camp:r.camp, set:r.set, ad:r.ad};
   var K=_resCorte(c, todas, atrib, f, R.desde, R.hasta), pK=_resCorte(c, todas, atrib, f, R.pDesde, R.pHasta);
+  if(R.sinAntes) pK={rows:[], ops:[], sinAd:0};
   var M=hayMeta?_resMetaTot(c, K.rows):null, pM=hayMeta?_resMetaTot(c, pK.rows):null;
   var P=_resPasos(c, K.ops), pP=_resPasos(c, pK.ops);
   var ciego=!!(f.set||f.ad) && !K.ops.length && K.sinAd>0;
@@ -543,8 +623,8 @@ function resPintar(){
     +_resSel('Campaña', 'camp', f.camp, [['', 'Todas ('+cs.length+')']].concat(conSel(cs, f.camp, todasC)))
     +_resSel('Conjunto', 'set', f.set, [['', 'Todos ('+ss.length+')']].concat(conSel(ss, f.set, todasS)))
     +_resSel('Anuncio', 'ad', f.ad, [['', 'Todos ('+as.length+')']].concat(conSel(as, f.ad, todasA)))
-    +_resSel('Período', 'per', r.per, pers)
-    +'</div><p class="rs-nota">'+esc(_resDM(R.desde))+' al '+esc(_resDM(R.hasta))+' · las flechas comparan con los '+R.largo+' días anteriores ('+_resDM(R.pDesde)+' al '+_resDM(R.pHasta)+'). Todo lo de abajo responde a estos filtros.</p>';
+    +_resPerHtml(c, r, R, L)
+    +'</div><p class="rs-nota">'+esc(_resDM(R.desde))+' al '+esc(_resDM(R.hasta))+(R.sinAntes?' · sin flechas: no hay un período anterior para comparar':' · las flechas comparan con los '+R.largo+' días anteriores ('+_resDM(R.pDesde)+' al '+_resDM(R.pHasta)+')')+'. Todo lo de abajo responde a estos filtros.</p>';
 
   var nomSel=(f.ad && (todasA.filter(function(x){ return x[0]===f.ad; })[0]||[])[1])
     || (f.set && (todasS.filter(function(x){ return x[0]===f.set; })[0]||[])[1])
@@ -571,6 +651,7 @@ function resPintar(){
     :(H.error?'<div class="rs-banda"><b>Meta no respondió:</b> '+esc(H.error)+'. Lo del CRM sí está.</div>':'');
   var sync=c.ghl&&c.ghl.lastSync?('CRM sincronizado '+(typeof _fmtAgo==='function'?_fmtAgo(c.ghl.lastSync):new Date(c.ghl.lastSync).toLocaleString('es-AR'))):'';
 
+  el.onclick=function(){ if(S._res && S._res.perAbierto){ S._res.perAbierto=false; resPintar(); } };
   el.innerHTML=_resCss()+'<div class="rs-env">'
     +'<div class="rs-top"><div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><button type="button" class="btn" onclick="resVolver()">← Volver a la ficha</button>'
     +'<h1>'+esc(c.name)+' · Resultados</h1></div><span class="rs-tenue">'+esc(sync)+'</span></div>'
