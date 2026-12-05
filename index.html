@@ -33338,8 +33338,14 @@ function _fichaCss(){
     +'.fe-hero{position:relative;background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:44px 16px 16px}'
     +'.fe-full{position:absolute;top:10px;right:12px;border:1px solid var(--border2);background:var(--bg);color:var(--text);font:600 12px var(--font);padding:6px 10px;border-radius:9px;cursor:pointer}'
     +'.fe-full:hover{border-color:var(--accent)}'
-    +'.fe-g{display:grid;grid-template-columns:64px minmax(84px,150px) minmax(0,1fr);row-gap:8px;column-gap:14px;align-items:stretch}'
+    +'.fe-g{display:grid;grid-template-columns:64px minmax(110px,190px) minmax(0,1fr);row-gap:8px;column-gap:14px;align-items:stretch}'
     +'.fe-fr svg{display:block;width:100%;height:100%;min-height:78px}'
+    /* Embudo de vidrio (05/12/2026, diseño «Objeto de vidrio»): un brillo pasa una vez y se marcan las tres partes */
+    +'.fe-vid{grid-column:2;grid-row:1 / span 3;display:flex;align-items:stretch}.fe-vid svg{display:block;width:100%;height:100%;min-height:250px;overflow:visible}'
+    +'.fe-g>.fe-pz{grid-column:1}.fe-g>.fe-bl{grid-column:3}'
+    +'@keyframes fev-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}@keyframes fev-fade{from{opacity:0}to{opacity:1}}@keyframes fev-sweep{from{transform:translateX(0)}to{transform:translateX(420px)}}'
+    +'.fev-dr{stroke-dasharray:1;stroke-dashoffset:1;animation:fev-draw 1.4s cubic-bezier(.65,0,.35,1) forwards}.fev-fz{opacity:0;animation:fev-fade 1s ease forwards}.fev-sw{animation:fev-sweep 2.6s cubic-bezier(.65,0,.35,1) .8s forwards}'
+    +'@media (prefers-reduced-motion: reduce){.fev-dr{animation:none;stroke-dashoffset:0}.fev-fz{animation:none;opacity:1}.fev-sw{animation:none;opacity:0}}'
     +'.fe-pz{font-size:11px;color:var(--text3);line-height:1.25;text-align:right;align-self:start;margin-top:-14px}.fe-pz b{display:block;font-size:14px;color:var(--strong)}'
     +'.fe-bl{display:flex;flex-direction:column;gap:2px;border-left:2px solid var(--border2);padding:2px 0 2px 10px;min-width:0;justify-content:center}'
     +'.fe-bt{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text3)}'
@@ -33359,7 +33365,7 @@ function _fichaCss(){
     +'.fe-bar{height:4px;background:var(--bg3);border-radius:99px;overflow:hidden}.fe-bar i{display:block;height:100%;background:var(--accent);border-radius:99px}'
     +'.fe-paso{font-size:12px;color:var(--text3);padding:6px 0 4px}'
     +'.fe-pie{font-size:11.5px;color:var(--text3);line-height:1.55}'
-    +'@media (max-width:600px){.fe-g{grid-template-columns:48px 78px minmax(0,1fr);column-gap:10px}.fe-pz b{font-size:13px}.fe-hero{padding:46px 12px 14px}}';
+    +'@media (max-width:600px){.fe-g{grid-template-columns:48px 96px minmax(0,1fr);column-gap:10px}.fe-pz b{font-size:13px}.fe-hero{padding:46px 12px 14px}}';
   document.head.appendChild(st);
 }
 function _fichaNivel(c){ try{ var n=(typeof p360Nivel==='function')?p360Nivel(c):''; return {aa:'AA+',a:'A',b:'B',c:'C'}[n]||''; }catch(e){ return ''; } }
@@ -33447,6 +33453,31 @@ function _feSpark(vals){
   if(!max || v.length<2) return '<svg class="fe-sp" viewBox="0 0 64 20" aria-hidden="true"></svg>';
   var pts=v.map(function(x,i){ return (i*64/(v.length-1)).toFixed(1)+','+(18-x/max*16).toFixed(1); }).join(' ');
   return '<svg class="fe-sp" viewBox="0 0 64 20" preserveAspectRatio="none" aria-hidden="true"><polyline points="'+pts+'" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
+}
+/* El embudo de vidrio de la ficha: el cono con su reflejo en el piso, un
+   brillo que lo cruza una vez y los tres anillos (atracción, conversión,
+   cierre) que se dibujan de a uno. El anillo de la parte rota va en su color. */
+function _feVidrio(roto, colRoto){
+  var cono='M70,74 L215,314 Q220,322 225,314 L370,74 A150,26 0 0 1 70,74 Z';
+  var cuerpo='<path d="'+cono+'" fill="url(#fev-gb)" stroke="#FFFFFF" stroke-opacity=".28" stroke-width=".8"/>'
+    +'<ellipse cx="220" cy="74" rx="150" ry="26" fill="#000" fill-opacity=".55" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="1"/>'
+    +'<g clip-path="url(#fev-bc)"><rect class="fev-sw" x="-20" y="48" width="70" height="282" fill="url(#fev-swg)"/></g>';
+  var anillo=function(parte, y, delay, op){
+    var rx=150-(y-74)*145/240, ry=rx*26/150, col=(roto===parte)?colRoto:'var(--accent,#C8FF47)';
+    return '<path class="fev-dr" pathLength="1" style="animation-delay:'+delay+'s" d="M'+(220+rx).toFixed(1)+','+y+' A'+rx.toFixed(1)+','+ry.toFixed(1)+' 0 0 1 '+(220-rx).toFixed(1)+','+y+'" stroke="'+col+'" stroke-opacity="'+op+'" stroke-width="'+(parte==='top'?1.6:1.4)+'" fill="none"/>';
+  };
+  return '<svg viewBox="60 40 320 300" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs>'
+    +'<linearGradient id="fev-gb" x1="0" x2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".16"/><stop offset=".12" stop-color="#FFFFFF" stop-opacity=".02"/><stop offset=".3" stop-color="#FFFFFF" stop-opacity=".22"/><stop offset=".36" stop-color="#FFFFFF" stop-opacity=".03"/><stop offset=".8" stop-color="#FFFFFF" stop-opacity=".04"/><stop offset=".93" stop-color="#FFFFFF" stop-opacity=".18"/><stop offset="1" stop-color="#FFFFFF" stop-opacity=".05"/></linearGradient>'
+    +'<linearGradient id="fev-swg" x1="0" x2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/><stop offset=".5" stop-color="#FFFFFF" stop-opacity=".28"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>'
+    +'<linearGradient id="fev-rf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".5"/><stop offset=".5" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>'
+    +'<mask id="fev-rm"><rect x="0" y="320" width="440" height="80" fill="url(#fev-rf)"/></mask>'
+    +'<clipPath id="fev-bc"><path d="'+cono+'"/></clipPath>'
+    +'<filter id="fev-fb"><feGaussianBlur stdDeviation="6"/></filter></defs>'
+    +'<ellipse cx="220" cy="330" rx="70" ry="6" fill="#000" opacity=".9" filter="url(#fev-fb)"/>'
+    +'<g transform="translate(0,642) scale(1,-1)" mask="url(#fev-rm)" opacity=".35">'+cuerpo+'</g>'
+    +'<g class="fev-fz" style="animation-delay:.1s;animation-duration:1.4s">'+cuerpo+'</g>'
+    +anillo('top', 74, 0.9, '.9')+anillo('middle', 170, 2.1, '.8')+anillo('bottom', 262, 3.3, '.8')
+    +'</svg>';
 }
 function _fichaEmbudo(c){
   var er=c.embudoRoto||{}, roto=er.parte||null, tono=(er.tono==='ambar')?'ambar':'rojo', colRoto=(tono==='ambar')?'var(--amberx)':'var(--redx)';
@@ -33546,10 +33577,6 @@ function _fichaEmbudo(c){
   }
 
   // ── El dibujo ──
-  var franja=function(parte, w1, w2){
-    var mal=(roto===parte), col=mal?colRoto:'var(--accent)', x1=(100-w1)/2, x2=(100-w2)/2;
-    return '<svg viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true" style="color:'+col+'"><path d="M'+x1+' 0H'+(100-x1)+'L'+(100-x2)+' 60H'+x2+'Z" fill="currentColor" fill-opacity="'+(mal?'.9':(parte==='top'?'.95':(parte==='middle'?'.75':'.55')))+'"/></svg>';
-  };
   var dato=function(v, fmt){ return (v==null)?'—':(fmt?fmt(v):nf(v)); };
   var pierden=(F.visitas.v&&F.registros.v!=null)?Math.max(0,100-F.registros.v/F.visitas.v*100):null;
   var bloque=function(parte, tit, filas, falta){
@@ -33562,11 +33589,11 @@ function _fichaEmbudo(c){
   var hero='<div class="fe-hero">'
     +'<button type="button" class="fe-full" onclick="fichaIrDetalle('+c.id+',\'top\')">Ver el embudo completo →</button>'
     +'<div class="fe-g">'
-      +'<span class="fe-pz"></span><div class="fe-fr">'+franja('top',100,74)+'</div>'
+      +'<span class="fe-pz"></span><div class="fe-vid">'+_feVidrio(roto, colRoto)+'</div>'
       +bloque('top','Atracción · Meta',[['alcance',dato(F.alcance.v)],['clics',dato(F.clics.v)],['inversión',dato(F.gasto.v,plata)]], metaFalta)
-      +pasoIzq(pct(F.visitas.v,F.clics.v),'llega')+'<div class="fe-fr">'+franja('middle',74,48)+'</div>'
+      +pasoIzq(pct(F.visitas.v,F.clics.v),'llega')
       +bloque('middle','Conversión · Landing',[['registros',dato(F.registros.v)],['visitas',dato(F.visitas.v)],['se pierden',pierden==null?'—':fp(pierden)]], ghlFalta||visFalta)
-      +pasoIzq(pct(F.agendas.v,F.registros.v),'agenda')+'<div class="fe-fr">'+franja('bottom',48,26)+'</div>'
+      +pasoIzq(pct(F.agendas.v,F.registros.v),'agenda')
       +bloque('bottom','Cierre · Ventas',[['cierres',dato(F.cierres.v)],['revenue',G?dato(G.revenueGanados,function(v){ return '$ '+nf(v); }):'—'],['agendas',dato(F.agendas.v)],['se presentaron',dato(F.vivo.v)]], ghlFalta||agFalta)
     +'</div></div>';
 
