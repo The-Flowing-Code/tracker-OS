@@ -2413,11 +2413,13 @@ body.light .p3-pipe .p3-seg .eb.on{background:#fff !important;box-shadow:0 1px 2
 .p3-pipe .p3cab{font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--text);padding:0 2px 9px;margin-bottom:9px;border-bottom:1px solid var(--border2);gap:8px}
 .p3-pipe .p3cab .p3num{color:var(--text3);font-style:normal;font-weight:500;margin-right:8px}
 .p3-pipe .p3cab b{color:var(--text3)}
-.p3-pipe .p3cuerpo{height:auto;min-height:320px;overflow:visible;padding-right:0}
-.p3-pipe .p3cuerpo.todos{max-height:max(720px,calc(100vh - 290px));overflow-y:auto;padding-right:3px}
+/* Cada columna baja sola, con todas sus tarjetas, y la pantalla queda quieta (Angie, 31/12/2026).
+   En el celular, donde las columnas van una abajo de la otra, sigue el alto libre. */
+@media (min-width:768px){.p3-pipe .p3cuerpo{height:clamp(320px,calc(100vh - 440px),1200px);overscroll-behavior:contain}
+  .p3-pipe .p3cols:has(.p3abierta) .p3col:not(.p3abierta) .p3cab{height:clamp(348px,calc(100vh - 412px),1228px)}}
 .p3-pipe .p3tk2.p3limpia{display:flex;align-items:center;gap:10px;padding:9px 11px;margin-bottom:6px;border:1px solid var(--border);border-radius:12px;background:var(--bg2);box-shadow:none}
 .p3-pipe .p3tk2.p3limpia:hover{border-color:var(--border2)}
-.p3-pipe .p3tk2.p3limpia:focus-visible,.p3-ver:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.p3-pipe .p3tk2.p3limpia:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 body.light .p3-pipe .p3tk2.p3limpia,body.light .p3-pipe .tu2-k{box-shadow:0 1px 2px rgba(20,21,26,.045)}
 .p3-ini{flex:none;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--bg3);border:1px solid var(--border);color:var(--text2);font-size:10px;font-weight:600;letter-spacing:.02em}
 .p3-dat{min-width:0;flex:1}
@@ -2429,8 +2431,6 @@ body.light .p3-pipe .p3tk2.p3limpia,body.light .p3-pipe .tu2-k{box-shadow:0 1px 
 .p3-pipe button.p3tk2.p3nuevo{flex-direction:row;gap:9px;min-height:0;padding:7px;border-radius:12px;font-size:13px;color:var(--text) !important}
 .p3-pipe button.p3tk2.p3nuevo span{width:19px;height:19px;border-radius:6px;display:flex;align-items:center;justify-content:center;background:var(--accent);color:var(--on-accent);font-size:14px}
 .p3-pipe button.p3tk2.p3nuevo:hover span{color:var(--on-accent)}
-.p3-ver{display:block;margin:10px auto 4px;padding:3px 2px;border:0;border-bottom:1px solid var(--border2);background:none;color:var(--text2);font:500 12.5px var(--font);cursor:pointer}
-.p3-ver:hover{color:var(--strong)}
 /* --- Tablero de tareas agrupado (rediseno) --- */
 .tk-grp-head{display:flex;align-items:center;gap:8px;padding:16px 4px 7px}
 .p3fi-tk{margin:12px 0 4px;padding-top:10px;border-top:1px solid var(--border)}
@@ -32630,9 +32630,6 @@ function _p3Ini(n){
   var p=String(n||'').trim().split(/\s+/).filter(Boolean);
   return ((p[1]?(p[0][0]+p[1][0]):(p[0]||'?').slice(0,2))).toUpperCase();
 }
-/* El tablero muestra 12 tarjetas por columna y «Ver N más» abre el resto con scroll adentro. */
-var P3_TOPE=12;
-function p3VerCol(l){ S.p3Todas=S.p3Todas||{}; S.p3Todas[l]=!S.p3Todas[l]; showTickets(); }
 /* ⌘K o Ctrl K lleva al buscador del Pipeline cuando está en pantalla. */
 document.addEventListener('keydown', function(e){
   if(!(e.metaKey||e.ctrlKey) || e.shiftKey || e.altKey || String(e.key).toLowerCase()!=='k') return;
@@ -47431,7 +47428,6 @@ function p360Html(){
     +'<div'+((vista==='etapas')?'':' hidden')+'>'
     +'<div class="p3scroll"><div class="p3cols">'
     +cols.map(function(col, _nc){
-      var _abre=!!((S.p3Todas||{})[col.l]), _corta=!q && !_abre && col.cards.length>P3_TOPE;
       var lb=esc(col.drop||col.l).replace(/'/g,"\\'");
       var conSubs=(!col.opt && S.p360Col===col.l && _p360ConSubs(col.l));
       return '<div class="p3col'+(conSubs?' p3abierta':'')+'" data-et="'+esc(col.l)+'" '
@@ -47447,13 +47443,13 @@ function p360Html(){
         // Todas las tarjetas, adentro de un cuerpo con alto fijo que scrollea:
         // antes se cortaba a las seis con un "ver N mas" al pie (Angie, 23/10).
         +(conSubs ? _p360SubsHtml(col.cards, tarjeta) : '')
-        +(conSubs ? '' : '<div class="p3cuerpo'+(!_corta&&col.cards.length>P3_TOPE?' todos':'')+'">')
+        +(conSubs ? '' : '<div class="p3cuerpo">')
         +(conSubs ? '' : col.cards.length
           // Sin la funcion envoltorio, map le pasa el INDICE como segundo
           // argumento y tarjeta lo tomaba como una linea extra: adentro de
           // cada ficha aparecia un "1", un "2", un "3" sueltos, que ademas le
           // sumaban alto y rompian que midieran todas lo mismo.
-          ? (_corta?col.cards.slice(0,P3_TOPE):col.cards).map(function(d){ return tarjeta(d); }).join('')
+          ? col.cards.map(function(d){ return tarjeta(d); }).join('')
           : (/onboarding/i.test(col.l)?'':'<div class="p3nada"><span aria-hidden="true">+</span>Arrastrá un cliente acá</div>'))
         // Abajo de Onboarding, una ficha vacia con el + para el alta de un
         // cliente nuevo, del tamaño de las demas (Angie, 06/11/2026).
@@ -47461,8 +47457,6 @@ function p360Html(){
           ? '<button class="p3tk2 p3nuevo" onclick="openNewClientModal()" title="Nuevo cliente" aria-label="Nuevo cliente"><span>+</span>Nuevo cliente</button>'
           : '')
         +(conSubs ? '' : '</div>')
-        +((!conSubs && !q && col.cards.length>P3_TOPE)
-          ? '<button type="button" class="p3-ver" onclick="p3VerCol(\''+esc(col.l).replace(/'/g,"\\'")+'\')">'+(_corta?'Ver '+(col.cards.length-P3_TOPE)+' más':'Ver menos')+'</button>' : '')
       +'</div>';
     }).join('')
     +'</div></div>'

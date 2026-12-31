@@ -327,7 +327,8 @@ function tuKpisHtml(){
   // Activos por etapa, con el nombre de las columnas del tablero.
   var et=[]; act.forEach(function(c){
     var e=null; try{ e=_p360Etapa(c); }catch(x){}
-    if(!e) return; var y=et.filter(function(z){ return z.l===e.l; })[0]; if(y) y.n++; else et.push({l:e.l, n:1}); });
+    if(!e) return; var l=((typeof rutaPadre==='function')&&rutaPadre(e.l))||e.l;   // la subetapa cuenta en su columna
+    var y=et.filter(function(z){ return z.l===l; })[0]; if(y) y.n++; else et.push({l:l, n:1}); });
   var orden=(typeof rutaColumnas==='function')?rutaColumnas().map(function(e){ return e.l; }):[];
   et.sort(function(a,b){ return orden.indexOf(a.l)-orden.indexOf(b.l); });
   var pr=act.length?alta/act.length:0, C=2*Math.PI*12;
