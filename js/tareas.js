@@ -402,7 +402,7 @@ function tuListaHtml(ver, cols){
     return '<div class="tu2-gh"><span>Prioridad '+pr+' <span class="n">'+ds.length+'</span></span></div>'
       +ds.map(function(d){
         var et=(typeof csmEtapaActual==='function')?csmEtapaActual(d.c):null;
-        return '<button class="tu2-crow'+(d===sel?' on':'')+'" onclick="tuListaSel(\''+d.c.id+'\')">'
+        return '<button class="tu2-crow'+(d===sel?' on':'')+'" data-cli="'+d.c.id+'" onclick="tuListaSel(\''+d.c.id+'\')">'
           +'<span class="tu2-dot '+pr+'"></span><span class="tu2-cn"><b>'+esc(d.c.name||'')+'</b><small>'+esc(d.p.por)+'</small></span>'
           +'<span class="tu2-due">'+esc(et?et.n:'')+'</span></button>';
       }).join('');

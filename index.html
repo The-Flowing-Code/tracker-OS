@@ -2421,6 +2421,21 @@ body.light .p3-pipe .p3-seg .eb.on{background:#fff !important;box-shadow:0 1px 2
 .p3-pipe .p3tk2.p3limpia:hover{border-color:var(--border2)}
 .p3-pipe .p3tk2.p3limpia:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 body.light .p3-pipe .p3tk2.p3limpia,body.light .p3-pipe .tu2-k{box-shadow:0 1px 2px rgba(20,21,26,.045)}
+/* Menú rápido del cliente: compacto, como el de la Mac (js/menu-rapido.js) */
+#menu-rapido{position:fixed;z-index:9000;width:216px;max-height:calc(100vh - 16px);overflow-y:auto;padding:5px;border-radius:12px;
+  background:var(--bg2);border:1px solid var(--border2);box-shadow:0 14px 40px rgba(0,0,0,.4);user-select:none;-webkit-user-select:none}
+body.light #menu-rapido{box-shadow:0 14px 36px rgba(20,21,26,.18)}
+.mr-tit{padding:5px 9px 6px;font-size:11px;font-weight:600;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mr-gr+.mr-gr{margin-top:5px;padding-top:5px;border-top:1px solid var(--border)}
+.mr-op{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:6px 9px;border:0;border-radius:7px;
+  background:none;color:var(--text);font:400 13px var(--font);text-align:left;cursor:default}
+.mr-op i{font-style:normal;color:var(--text3);font-size:11px}
+.mr-op[aria-expanded] i{font-size:15px;line-height:1}.mr-op[aria-expanded="true"] i{transform:rotate(90deg)}
+.mr-op:not(:disabled):hover,.mr-op:focus-visible{background:var(--accent);color:var(--on-accent);outline:0}
+.mr-op:not(:disabled):hover i,.mr-op:focus-visible i{color:inherit}
+.mr-op.rojo{color:var(--redx)}.mr-op.rojo:hover,.mr-op.rojo:focus-visible{background:var(--redx);color:#fff}
+.mr-op:disabled{color:var(--text3)}
+.mr-sub .mr-op{padding-left:20px}
 .p3-ini{flex:none;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--bg3);border:1px solid var(--border);color:var(--text2);font-size:10px;font-weight:600;letter-spacing:.02em}
 .p3-dat{min-width:0;flex:1}
 .p3-pipe .p3limpia .p3knom{font-size:13px;font-weight:600;color:var(--strong)}
@@ -3454,6 +3469,7 @@ table,.vh-cost,.metric-value,.vh-costs,.metrics-row{font-variant-numeric:tabular
 <script src="js/lista-lanzamientos.js?v=DEV"></script>
 <script src="js/tareas.js?v=DEV"></script>
 <script src="js/pistas.js?v=DEV"></script>
+<script src="js/menu-rapido.js?v=DEV"></script>
 <script src="js/tiempo-equipo.js?v=DEV"></script>
 <script src="js/resultados.js?v=DEV"></script>
 <script>
@@ -32630,6 +32646,11 @@ function _p3Ini(n){
   var p=String(n||'').trim().split(/\s+/).filter(Boolean);
   return ((p[1]?(p[0][0]+p[1][0]):(p[0]||'?').slice(0,2))).toUpperCase();
 }
+/* Clic con dos dedos o botón derecho sobre un cliente: js/menu-rapido.js. */
+document.addEventListener('contextmenu', function(e){
+  var el=e.target.closest && e.target.closest('.p360-wrap [data-cli]');
+  if(el && !esCelular()) menuRapidoAbrir(e, el);
+});
 /* ⌘K o Ctrl K lleva al buscador del Pipeline cuando está en pantalla. */
 document.addEventListener('keydown', function(e){
   if(!(e.metaKey||e.ctrlKey) || e.shiftKey || e.altKey || String(e.key).toLowerCase()!=='k') return;
@@ -47178,7 +47199,7 @@ function p360Html(){
        línea más: la de esa vista. Todo lo demás está en el menú y en «Acerca
        del cliente». */
     if(vista==='etapas' && !extra){
-      return '<button class="p3tk2 p3limpia'+(S.p360Abierto===d.c.id?' sel':'')+'" '
+      return '<button class="p3tk2 p3limpia'+(S.p360Abierto===d.c.id?' sel':'')+'" data-cli="'+d.c.id+'" '
         +((_lin&&_lin.edge)?('style="box-shadow:inset 3px 0 0 '+_lin.edge+'" '):'')
         +'draggable="true" ondragstart="p360Arrastrar(event,'+d.c.id+')" ondragend="p360FinArrastre()" '
         +'onclick="fichaCliente('+d.c.id+')" '
@@ -47389,6 +47410,8 @@ function p360Html(){
       +'<button class="btn btn-primary p3-nuevo" onclick="openNewClientModal()">+ Nuevo cliente</button>'
       +'<span style="position:relative"><button class="p3-mas" aria-label="Acciones y configuración" onclick="event.stopPropagation();toggleTicketsMenu(this)">&#8942;</button></span>'
     +'</div>';
+  // Las columnas a la vista, para «Mover a» del menú rápido (js/menu-rapido.js).
+  S._p3Etapas=cols.filter(function(k){ return !k.opt; }).map(function(k){ return {l:k.l, drop:k.drop}; });
   // Antes que la cabecera: de acá sale cuántos piden atención (S._tuAlta).
   var _kpis=(typeof tuKpisHtml==='function')?tuKpisHtml():((typeof _overviewMetricsHtml==='function')?_overviewMetricsHtml(null, sel):'');
   var _alta=S._tuAlta||0;

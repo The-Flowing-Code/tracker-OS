@@ -117,7 +117,7 @@ function pistasHtml(ver){
         +'<i></i><small>'+(h.ok&&!h.aprox?_pistaFecha(h.fecha):'')+'</small></span>';
     }).join('');
     var lee=esc(c.name||'')+'. '+(e.pos<0?'En la largada':'Llegó a '+e.hitos[e.pos].l)+'. '+(e.sig?'Sigue '+e.sig.l+'. ':'')+esc(e.txt);
-    return '<button type="button" class="pt-f'+(meta?' meta':'')+'" onclick="fichaCliente('+c.id+')" aria-label="'+lee+'">'
+    return '<button type="button" class="pt-f'+(meta?' meta':'')+'" data-cli="'+c.id+'" onclick="fichaCliente('+c.id+')" aria-label="'+lee+'">'
       +'<span class="pt-n"><b>'+esc(c.name||'')+'</b><small class="'+e.tono+'">'+esc(e.txt||'Sin fecha de arranque')+'</small></span>'
       +'<span class="pt-p"><span class="pt-av" style="width:'+(meta?'100%':(e.pos<0?'0':x(e.pos)))+'"></span>'+nodos+'</span>'
       +'<span class="pt-s">'+(meta?'<b>En la meta</b>':'<small>Sigue</small>'+esc(e.sig.l))+'</span></button>';

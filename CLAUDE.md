@@ -79,6 +79,8 @@ sin guardar nada propio. `tuTodas()` junta los tickets (`_ticketRows`), las tare
   vale para los dos temas (`.p3-pipe` y el bloque «Panel 360: menú, cabecera…» del CSS); los
   colores del claro están en `body.light`. Cada columna tiene scroll
   propio con todas sus tarjetas: no se corta ni baja la pantalla entera.
+- Menú rápido (`js/menu-rapido.js`, 31/12/2026): clic con dos dedos sobre un cliente en Tablero,
+  Lista o Pistas (`data-cli`). Solo llama a acciones que ya existen; «Eliminar» va a la papelera.
 - Pipeline › Pistas (`js/pistas.js`, 31/12/2026): un carril por cliente con siete hitos, de
   onboarding a primera venta. No guarda nada: etapas de `_ruta`, lanzamiento de `_yaLanzo` y
   lead, agenda y venta de las oportunidades del CRM desde el lanzamiento. Lo que no tiene fecha
