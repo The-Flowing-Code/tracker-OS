@@ -294,11 +294,11 @@ function dashMensualHtml(activos){
     +'</div>';
   }
   return '<div class="card mens" style="display:flex;flex-direction:column;gap:16px;padding:24px 28px">'
-    +'<style>.mens table{width:100%;border-collapse:collapse}.mens td{padding:10px 12px;border-top:1px solid #1E222B;vertical-align:top}'
+    +'<style>.mens table{width:100%;border-collapse:collapse}.mens td{padding:10px 12px;border-top:1px solid var(--border);vertical-align:top}'
       +'.mens td.v{text-align:right;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}'
       +'.mens th{text-align:right;padding:0 12px 8px;font-weight:500}.mens th:first-child{text-align:left}'
       +'.mens tr.sec td{border-top:none;padding:18px 12px 6px;font-size:10.5px;font-weight:500;letter-spacing:.08em;color:var(--text3);text-transform:uppercase}'
-      +'.mens .ks{margin-top:2px}.mens td.cur,.mens th.cur{color:var(--text3);border-left:1px solid #1E222B}</style>'
+      +'.mens .ks{margin-top:2px}.mens td.cur,.mens th.cur{color:var(--text3);border-left:1px solid var(--border)}</style>'
     +'<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap">'
       +'<div><div class="lbl">Servicio completo · mes contra mes</div><div class="h" style="margin-top:6px">'+MS[1].nombre+' contra '+MS[0].nombre+', y cómo va '+MS[2].nombre.toLowerCase()+'</div></div>'
       +'<div class="ks">Cada registro cuenta en el mes en que entró, con lo que le pasó después</div></div>'

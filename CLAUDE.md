@@ -74,6 +74,10 @@ sin guardar nada propio. `tuTodas()` junta los tickets (`_ticketRows`), las tare
   (`tuLanzarTablaHtml`), cuyas celdas ciclan con `lanzGuardar`.
 - Arriba del Pipeline (`tuKpisHtml`): activos, bajas en 30 días (`c.bajaAt`), satisfechos (la
   encuesta, migración 068), en prioridad y garantía (`c.garantia`).
+- Diseño del Pipeline (31/12/2026, PDF «modo claro» de Angie): menú con secciones e íconos,
+  cabecera con buscador (⌘K), números con barra o anillo, y tarjetas con iniciales. La estructura
+  vale para los dos temas (`.p3-pipe` y el bloque «Panel 360: menú, cabecera…» del CSS); los
+  colores del claro están en `body.light`. Cada columna muestra 12 y «Ver N más» abre el resto.
 - Pipeline › Pistas (`js/pistas.js`, 31/12/2026): un carril por cliente con siete hitos, de
   onboarding a primera venta. No guarda nada: etapas de `_ruta`, lanzamiento de `_yaLanzo` y
   lead, agenda y venta de las oportunidades del CRM desde el lanzamiento. Lo que no tiene fecha

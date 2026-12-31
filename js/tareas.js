@@ -316,15 +316,30 @@ function tuKpisHtml(){
   // a qué métrica le doy click me muestre esos clientes, ej. satisfechos los que
   // votaron, los que están en verde o en rojo»). Tocarlo otra vez lo cierra.
   var sel=S.tuKpi||'';
-  var k=function(id,l,v,s,on){ return '<button type="button" class="tu2-k tu2-kb'+(on?' on':'')+(sel===id?' sel':'')+'" aria-pressed="'+(sel===id)+'" onclick="tuKpi(\''+id+'\')"><span class="l">'+l+'</span><b>'+v+'</b><span class="s">'+s+'</span></button>'; };
+  S._tuAlta=alta;   // lo dice el subtítulo del Pipeline
+  /* `v` es el número, `de` lo que va al lado (« / 7» o el anillo) y `bar` la barra
+     de abajo: un valor de 0 a 1, o una lista de partes (diseño de Angie, 31/12/2026). */
+  var k=function(id,l,v,s,on,de,bar){
+    var b='';
+    if(Array.isArray(bar)) b='<span class="tu2-bar seg">'+bar.map(function(n){ return '<i style="flex:'+n+'"></i>'; }).join('')+'</span>';
+    else if(bar!=null) b='<span class="tu2-bar"><i style="width:'+Math.round(bar*100)+'%"'+(bar?'':' hidden')+'></i></span>';
+    return '<button type="button" class="tu2-k tu2-kb'+(on?' on':'')+(sel===id?' sel':'')+'" aria-pressed="'+(sel===id)+'" onclick="tuKpi(\''+id+'\')"><span class="l">'+l+'</span><span class="v"><b>'+v+'</b>'+(de||'')+'</span>'+b+'<span class="s">'+s+'</span></button>'; };
+  // Activos por etapa, con el nombre de las columnas del tablero.
+  var et=[]; act.forEach(function(c){
+    var e=null; try{ e=_p360Etapa(c); }catch(x){}
+    if(!e) return; var y=et.filter(function(z){ return z.l===e.l; })[0]; if(y) y.n++; else et.push({l:e.l, n:1}); });
+  var orden=(typeof rutaColumnas==='function')?rutaColumnas().map(function(e){ return e.l; }):[];
+  et.sort(function(a,b){ return orden.indexOf(a.l)-orden.indexOf(b.l); });
+  var pr=act.length?alta/act.length:0, C=2*Math.PI*12;
+  var anillo='<svg class="tu2-ring" viewBox="0 0 30 30" aria-hidden="true"><circle class="f" cx="15" cy="15" r="12"/>'+(alta?'<circle class="a" cx="15" cy="15" r="12" stroke-dasharray="'+(C*pr).toFixed(1)+' '+C.toFixed(1)+'"/>':'')+'</svg>';
   var datos={act:act, bajas:bajas, prio:act.map(function(c, i){ return {c:c, p:prio[i]}; }).filter(function(x){ return x.p.pr==='alta'; }),
     sats:act.map(function(c){ return {c:c, s:_tuSatDe(c)}; }).filter(function(x){ return x.s; }), gar:act.filter(function(c){ return c.garantia; })};
   return '<div class="tu2-ks">'
-    +k('act','Activos', act.length, bajas.length?('−'+bajas.length+' en 30 días'):'sin bajas en 30 días')
-    +k('bajas','Bajas · 30 días', bajas.length, bajas.length?bajas.map(function(c){ return esc(c.name||''); }).slice(0,3).join(', '):'ninguna')
-    +k('sat','Satisfechos', sats.length?si:'—', sats.length?((sats.length-si)+' no · de '+sats.length+' respuestas'):'todavía sin respuestas')
-    +k('prio','En prioridad', alta, 'alta hoy', alta>0)
-    +k('gar','Garantía', gar, gar?'clientes con garantía':'ninguno marcado')
+    +k('act','Activos', act.length, et.length?et.map(function(e){ return e.n+' '+esc(String(e.l).toLowerCase().replace(/ y montado del embudo/,'')); }).join(' · '):'sin etapa', false, '', et.length?et.map(function(e){ return e.n; }):null)
+    +k('bajas','Bajas · 30 días', bajas.length, bajas.length?bajas.map(function(c){ return esc(c.name||''); }).slice(0,3).join(', '):'✓ Ninguna en el mes')
+    +k('sat','Satisfechos', sats.length?si:'—', sats.length?(si+' sí · '+(sats.length-si)+' no, de '+sats.length+' respuestas'):'todavía sin respuestas', false, sats.length?'<small>/ '+sats.length+'</small>':'', sats.length?si/sats.length:null)
+    +k('prio','En prioridad', alta, 'alta hoy · '+alta+' de '+act.length+' clientes', false, anillo)
+    +k('gar','Garantía', gar, gar?'clientes con garantía activa':'ninguno marcado', false, '', act.length?gar/act.length:null)
   +'</div>'+(sel?_tuKpiPanel(sel, datos):'');
 }
 function tuKpi(id){ S.tuKpi=(S.tuKpi===id)?'':id; if(typeof showTickets==='function') showTickets(); }
