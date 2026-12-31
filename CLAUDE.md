@@ -74,6 +74,10 @@ sin guardar nada propio. `tuTodas()` junta los tickets (`_ticketRows`), las tare
   (`tuLanzarTablaHtml`), cuyas celdas ciclan con `lanzGuardar`.
 - Arriba del Pipeline (`tuKpisHtml`): activos, bajas en 30 días (`c.bajaAt`), satisfechos (la
   encuesta, migración 068), en prioridad y garantía (`c.garantia`).
+- Pipeline › Pistas (`js/pistas.js`, 31/12/2026): un carril por cliente con siete hitos, de
+  onboarding a primera venta. No guarda nada: etapas de `_ruta`, lanzamiento de `_yaLanzo` y
+  lead, agenda y venta de las oportunidades del CRM desde el lanzamiento. Lo que no tiene fecha
+  comprobada (arrastrado o cargado en bloque) va con el círculo hueco y sin fecha.
 «Pedir aprobación» (`apModal`/`apPedir`) crea una tarea `estado:'revision'` con `aprobador`
 Angie y `aprobacion:{que, link, nota, por, at}`, que cae en Bandeja › Para aprobar, y avisa por
 WhatsApp como el OK de lanzamiento (`_apAvisar`). «Recordarle por WhatsApp» (`tuRecordar`)

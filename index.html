@@ -1095,6 +1095,35 @@ body.light .fx-fecha{color-scheme:light}
 .lz-sel.lz-no{background:rgba(216,90,48,.16);color:var(--redx)}
 .lz-sel.lz-med{background:rgba(240,138,40,.18);color:var(--amberx)}
 .lz-sel.lz-proc{background:var(--bg3);color:var(--text)}
+/* Pipeline › Pistas: un carril por cliente (Angie, 31/12/2026), js/pistas.js */
+.pt-scroll{overflow-x:auto;overflow-y:hidden;margin-top:12px}
+.pt{min-width:920px}
+.pt-cab,.pt-f{display:grid;grid-template-columns:190px minmax(0,1fr) 120px;gap:16px;align-items:center;width:100%;box-sizing:border-box;padding:0 14px}
+.pt-cab{height:28px}
+.pt-ch,.pt-p{position:relative;display:block;height:100%}
+.pt-ch span{position:absolute;top:6px;transform:translateX(-50%);font-size:12px;color:var(--text3);white-space:nowrap}
+.pt-f{height:64px;border:0;border-top:1px solid var(--border);background:transparent;color:var(--text2);font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.pt-f:hover{background:var(--bg3)}
+.pt-f:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.pt-n,.pt-s{min-width:0;display:flex;flex-direction:column;gap:2px}
+.pt-n b{font-size:14px;font-weight:600;color:var(--strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pt-n small,.pt-s small{font-size:12px;color:var(--text3)}
+.pt-n small.tarde{color:var(--redx)}.pt-n small.cerca{color:var(--amberx)}
+.pt-s b{color:var(--accent);font-weight:600}
+.pt-p::before{content:"";position:absolute;left:0;right:0;top:27px;border-top:2px dashed var(--border2)}
+.pt-p::after{content:"";position:absolute;right:0;top:12px;width:8px;height:32px;opacity:.55;background:conic-gradient(var(--text2) 25%,transparent 0 50%,var(--text2) 0 75%,transparent 0) 0 0/8px 8px}
+.pt-f.meta .pt-p::after{opacity:1}
+.pt-av{position:absolute;left:0;top:26px;height:4px;border-radius:2px;background:var(--accent)}
+.pt-h{position:absolute;top:0;height:64px;width:44px;margin-left:-22px}
+.pt-h i,.pt-ley i{box-sizing:border-box;border-radius:50%;background:var(--bg2);border:2px solid var(--border2)}
+.pt-h i{position:absolute;left:16px;top:22px;width:12px;height:12px}
+.pt-h small{position:absolute;left:0;right:0;top:42px;text-align:center;font-size:11px;color:var(--text3);font-variant-numeric:tabular-nums}
+.pt-h.ok i,.pt-ley i.ok{background:var(--accent);border-color:var(--accent)}
+.pt-h.ap i,.pt-ley i.ap{background:var(--bg2);border-color:var(--accent)}
+.pt-h.hu i,.pt-ley i.hu{border-style:dashed;border-color:var(--text3)}
+.pt-h.act i{left:12px;top:18px;width:20px;height:20px;border-width:4px}
+.pt-ley{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;padding:0 14px;font-size:12px;color:var(--text3)}
+.pt-ley span{display:inline-flex;align-items:center;gap:6px}.pt-ley i{width:10px;height:10px}
 /* Tareas: una lista, tres vistas (Angie, 30/11/2026), js/tareas.js */
 .tu2{display:flex;flex-direction:column;gap:14px}
 .tu2-cab{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -3336,6 +3365,7 @@ table,.vh-cost,.metric-value,.vh-costs,.metrics-row{font-variant-numeric:tabular
 <script src="js/mensual.js?v=DEV"></script>
 <script src="js/lista-lanzamientos.js?v=DEV"></script>
 <script src="js/tareas.js?v=DEV"></script>
+<script src="js/pistas.js?v=DEV"></script>
 <script src="js/tiempo-equipo.js?v=DEV"></script>
 <script src="js/resultados.js?v=DEV"></script>
 <script>
@@ -47241,7 +47271,7 @@ function p360Html(){
              +ver.length+(ver.length===1?' resultado':' resultados')+'</span>'):''))
       +'<span class="ebsep"></span>'
       +/* Reparto y Datos que faltan se sacaron de la isla (Angie, 20/11/2026). */
-      [['etapas','Tablero'],['lista','Lista']]
+      [['etapas','Tablero'],['lista','Lista'],['pistas','Pistas']]
         .map(function(x){
           return '<button class="eb'+((vista===x[0])?' on':'')
             +'" onclick="p360Vista(\''+x[0]+'\')">'+x[1]
@@ -47288,6 +47318,8 @@ function p360Html(){
     /* Diseño 36 y 40 (Angie, 30/11/2026): clientes por prioridad con su panel, y
        «Por lanzar» como tabla (js/tareas.js). La lista anterior queda como respaldo. */
     +((vista==='lista') ? ((typeof tuListaHtml==='function') ? tuListaHtml(ver, cols) : ((typeof p360ListaHtml==='function') ? p360ListaHtml(ver, cols) : '')) : '')
+    /* Un carril por cliente con sus hitos (Angie, 31/12/2026): js/pistas.js */
+    +((vista==='pistas' && typeof pistasHtml==='function') ? pistasHtml(ver) : '')
     +'<div'+((vista==='etapas')?'':' hidden')+'>'
     +'<div class="p3scroll"><div class="p3cols">'
     +cols.map(function(col){
